@@ -7,6 +7,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #eef2f7;
@@ -22,6 +23,7 @@
       --green: #10b981;
       --green-soft: #d1fae5;
       --blue: #2563eb;
+      --red: #dc2626;
     }
     * { box-sizing: border-box; font-family: "Segoe UI", system-ui, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); }
@@ -69,12 +71,12 @@
     .btn-amber { background: var(--amber); color: #0f172a; border: none; border-radius: 8px; padding: 9px 14px; font-size: 13px; font-weight: 700; cursor: pointer; }
     .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; font-size: 12px; font-weight: 600; cursor: pointer; }
 
-    .content { padding: 20px; max-width: 1420px; width: 100%; margin: 0 auto; }
+    .content { padding: 20px; max-width: 1480px; width: 100%; margin: 0 auto; }
     .mod-head h1 { margin: 0; font-size: 20px; }
     .mod-head p { margin: 4px 0 16px; font-size: 13px; color: var(--muted); }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; }
     @media (max-width: 720px) { .grid-3 { grid-template-columns: 1fr; } }
     .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
     .card-title { font-size: 14px; font-weight: 700; margin: 0 0 10px; }
@@ -101,20 +103,35 @@
     .module.active { display: block; }
     .out-box {
       background: var(--panel-soft); border: 1px solid var(--border); border-radius: 8px;
-      padding: 12px; font-size: 12px; white-space: pre-wrap; line-height: 1.5; min-height: 85px;
+      padding: 12px; font-size: 12px; white-space: pre-wrap; line-height: 1.5; min-height: 75px;
     }
     table { width: 100%; border-collapse: collapse; font-size: 12px; }
     th, td { border: 1px solid var(--border); padding: 6px; text-align: left; }
-    th { background: var(--panel-soft); color: var(--muted); }
+    th { background: #f1f5f9; color: #0f172a; font-weight: 700; }
     .list-row {
       display: flex; justify-content: space-between; align-items: center; gap: 8px;
       padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px;
       margin-bottom: 8px; background: var(--panel-soft); font-size: 12px;
     }
     canvas.sld-canvas {
-      width: 100%; max-height: 310px; border: 1px solid var(--border);
+      width: 100%; max-height: 360px; border: 1px solid var(--border);
       border-radius: 8px; background: #091120; margin-top: 10px;
     }
+    .panel-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .ptab {
+      padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: #fff; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .ptab.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+    .ws-preview-wrap {
+      margin-top: 12px; overflow-x: auto; border: 1px solid #cbd5e1;
+      border-radius: 8px; background: #fff; padding: 10px; display: none;
+    }
+    .ws-preview-wrap table { border-collapse: collapse; width: 100%; font-size: 11px; text-align: center; }
+    .ws-preview-wrap th, .ws-preview-wrap td { border: 1px solid #0f172a; padding: 4px 6px; text-align: center; }
+    .ws-banner { background: #e9edf4; font-weight: 700; }
+    .ws-hdr { background: #f2f2f2; font-weight: 700; }
+    .ws-vert { writing-mode: vertical-rl; transform: rotate(180deg); font-weight: 800; font-size: 12px; white-space: nowrap; }
   </style>
 </head>
 <body>
@@ -137,17 +154,13 @@
       <button class="nav-btn" data-mod="mail" onclick="showMod('mail', this)">7. Gmail Hub</button>
       <button class="nav-btn" data-mod="api" onclick="showMod('api', this)">8. API &amp; Templates</button>
     </div>
-    <div class="side-foot">IEEE • BNBC-2020 • NFPA 70 • RSC aligned</div>
+    <div class="side-foot">BNBC-2020 • IEC 60446 • NFPA 70 • RSC</div>
   </aside>
 
   <div class="main">
     <header class="topbar">
       <div class="top-left">
-        <select id="clientSelect" style="width:auto;margin:0;" onchange="saveState()">
-          <option value="Demo Client">Select client: Demo Client</option>
-          <option value="Gazipur Industrial Plant">Gazipur Industrial Plant</option>
-          <option value="Substation &amp; LT Audit">Substation &amp; LT Audit</option>
-        </select>
+        <input id="clientInput" style="width:220px;margin:0;font-weight:700;" value="STERLING ACCESSORIES LTD." onchange="saveState()" title="Project / Client Name" />
         <button id="modeBtn" class="chip live" onclick="toggleMode()">Live AI Mode</button>
         <select id="engineSelect" style="width:auto;margin:0;" onchange="onEngineChange()">
           <option value="Gemini">Gemini</option>
@@ -171,7 +184,7 @@
       <section id="mod-cmd" class="module active">
         <div class="mod-head">
           <h1>1. Command Center &amp; Team</h1>
-          <p>টিম মেম্বার, নোট অ্যালাইনমেন্ট কনটেক্সট, ভয়েস/টেক্সট কমান্ড এবং SLD/লোড শিডিউল ওয়ার্কস্পেস</p>
+          <p>টিম মেম্বার, Note Alignment নমুনা ফাইল Vault এবং SLD / Excel Load Schedule ওয়ার্কস্পেস</p>
         </div>
         <div class="grid-2">
           <div class="card">
@@ -186,10 +199,10 @@
             <div id="teamList" style="margin-top:12px;"></div>
           </div>
           <div class="card">
-            <div class="card-title">Note Alignment Context &amp; Shortcuts</div>
-            <div id="cmdVaultSummary" class="out-box" style="margin-bottom:10px;min-height:70px;"></div>
-            <button class="btn-green" onclick="showModById('align')">3. Note Alignment (Docs)</button>
-            <button class="btn-blue" onclick="showModById('sld')">6. SLD &amp; Load Schedule</button>
+            <div class="card-title">Note Alignment Vault &amp; Quick Actions</div>
+            <div id="cmdVaultSummary" class="out-box" style="margin-bottom:10px;min-height:80px;"></div>
+            <button class="btn-green" onclick="showModById('align')">3. Note Alignment (Sample &amp; DXF Vault)</button>
+            <button class="btn-blue" onclick="showModById('sld')">6. SLD &amp; Excel Load Schedule</button>
             <button class="btn-outline" onclick="showModById('doc')">5. Doc &amp; Slide Studio</button>
           </div>
         </div>
@@ -197,7 +210,7 @@
 
       <!-- 2. AI Workflow Flow -->
       <section id="mod-wf" class="module">
-        <div class="mod-head"><h1>2. AI Workflow Flow</h1><p>Note Alignment ডকুমেন্টস ও ভয়েস/টেক্সট প্রম্পট দিয়ে ওয়ার্কফ্লো</p></div>
+        <div class="mod-head"><h1>2. AI Workflow Flow</h1><p>Note Alignment ডকুমেন্টস ও ভয়েস/টেক্সট প্রম্পট দিয়ে ইঞ্জিনিয়ারিং ওয়ার্কফ্লো</p></div>
         <div class="card">
           <div style="display:flex;gap:8px;margin-bottom:8px;">
             <button class="btn-outline" onclick="startVoiceInput('wfPrompt')">🎤 Voice Prompt</button>
@@ -211,23 +224,26 @@
       <!-- 3. Note Alignment -->
       <section id="mod-align" class="module">
         <div class="mod-head">
-          <h1>3. Note Alignment</h1>
-          <p>Knowledge Vault-এর সব ডকুমেন্টস ও নোটসকে কেন্দ্র করে SLD, লোড শিডিউল ও রিপোর্ট তৈরি হবে</p>
+          <h1>3. Note Alignment (Sample Template &amp; DXF/SLD Vault)</h1>
+          <p>এখানে আপলোড করা নমুনা Word/DXF/XLSX/CSV/SOP ফাইল ও নোটকে কেন্দ্র করে অটোমেটিক SLD, Excel Load Schedule ও রিপোর্ট তৈরি ও ডাউনলোড হবে</p>
         </div>
         <div class="grid-2">
           <div class="card">
-            <div class="card-title">Knowledge Vault (SOP, PDF, DOC, TXT, Image, ZIP)</div>
+            <div class="card-title">Knowledge Vault (DOCX, DXF, XLSX/CSV, SOP, PDF, TXT, ZIP)</div>
             <input type="file" id="vaultFile" multiple onchange="handleVaultFiles(this.files)" />
-            <label>Master Alignment Notes / SOP Specification</label>
-            <textarea id="masterVaultNotes" onchange="saveMasterNotes()" placeholder="এখানে SOP, প্যানেল স্পেসিফিকেশন, লোকেশন বা কমপ্লায়েন্স নোট রাখুন — SLD ও Load Schedule এগুলো ব্যবহার করবে..."></textarea>
-            <button class="btn-green" onclick="applyVaultToSldAndSchedule()">⚡ Vault ডকুমেন্টস থেকে SLD ও Load Schedule আপডেট করুন</button>
+            <label>Master Alignment Notes / Sample SLD &amp; Load Schedule Rules</label>
+            <textarea id="masterVaultNotes" onchange="saveMasterNotes()" placeholder="এখানে নমুনা লোড শিডিউল বা SLD স্পেসিফিকেশন লিখুন (যেমন: DB REF, Feed FROM, Location, Incomer Breaker, Cable Size, Demand Factor)..."></textarea>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn-green" onclick="applyVaultToSldAndSchedule()">⚡ Vault নমুনা থেকে SLD ও Excel Load Schedule তৈরি করুন</button>
+              <button class="btn-blue" onclick="downloadAlignedBundle()">⬇ Aligned SLD (.dxf) + Load Schedule (.xlsx) ডাউনলোড</button>
+            </div>
             <div id="vaultFilesBox" style="margin-top:12px;"></div>
           </div>
           <div class="card">
             <div class="card-title">Compliance Checker (BNBC-2020, NFPA 70, RSC)</div>
             <textarea id="compText" placeholder="Vault ডকুমেন্ট সিলেক্ট করুন বা এখানে ইন্সপেকশন/কমপ্লায়েন্স নোট লিখুন..."></textarea>
             <button class="btn-outline" onclick="startVoiceInput('compText')">🎤 Voice</button>
-            <button class="btn-amber" onclick="runEnginePrompt('compText', 'compOut', 'Compliance')">Compliance চেক করুন</button>
+            <button class="btn-amber" onclick="runEnginePrompt('compText', 'compOut', 'BNBC-2020 Compliance Check (Earth <= 1 Ohm, IR >= 5 MOhm, Phase Balance)')">Compliance চেক করুন</button>
             <div id="compOut" class="out-box" style="margin-top:10px;"></div>
           </div>
         </div>
@@ -237,9 +253,9 @@
       <section id="mod-plot" class="module">
         <div class="mod-head"><h1>4. Plot &amp; Data Flow</h1><p>লোড ও ফেজ ব্যালেন্স (R, Y, B, TP) বিশ্লেষণ</p></div>
         <div class="card">
-          <textarea id="plotData">MDB-01, 180, TP
-DB-01 Lighting, 14, R
-DB-02 Socket/AC, 22, Y</textarea>
+          <textarea id="plotData">LT Panel, 463.688, TP
+MDB-01, 221.422, TP
+SDB-01, 150.728, TP</textarea>
           <button class="btn-blue" onclick="analyzePlot()">Phase Balance হিসাব করুন</button>
           <div id="plotOut" class="out-box" style="margin-top:10px;"></div>
         </div>
@@ -249,44 +265,44 @@ DB-02 Socket/AC, 22, Y</textarea>
       <section id="mod-doc" class="module">
         <div class="mod-head">
           <h1>5. Doc &amp; Slide Studio</h1>
-          <p>Note Alignment ডকুমেন্টস, ছবি/ZIP ও টেস্ট রিপোর্ট (Earthing, Thermal, IR) থেকে Word, Excel/CSV ও PowerPoint</p>
+          <p>Note Alignment নমুনা ফাইল ও টেস্ট রিপোর্ট (Earthing &le; 1&Omega;, IR &ge; 5M&Omega;, Thermography) থেকে Word, Excel ও PowerPoint</p>
         </div>
         <div class="grid-2">
           <div class="card">
             <div class="card-title">Multi Upload &amp; Report Prompt</div>
             <div class="dropzone" onclick="document.getElementById('studioFiles').click()">
-              <div><strong>Click to upload images, documents, ZIP or DXF/DWG</strong></div>
+              <div><strong>Click to upload images, DOCX, ZIP or DXF/XLSX</strong></div>
               <div id="stagedCount" style="font-size:12px;color:var(--muted);margin-top:4px;">0 file(s) staged</div>
             </div>
             <input type="file" id="studioFiles" multiple style="display:none;" onchange="handleStudioFiles(this.files)" />
 
             <div style="display:flex;gap:8px;margin-bottom:8px;">
-              <input id="docPromptInput" style="margin:0;" placeholder="প্রম্পট লিখুন বা ভয়েসে বলুন — Note Alignment-এর সব ডকুমেন্ট যুক্ত হবে..." />
+              <input id="docPromptInput" style="margin:0;" placeholder="প্রম্পট লিখুন বা ভয়েসে বলুন — Note Alignment-এর নমুনা অনুযায়ী রিপোর্ট তৈরি হবে..." />
               <button class="btn-outline" type="button" onclick="startVoiceInput('docPromptInput')">🎤 Voice</button>
               <button class="btn-blue" type="button" onclick="generateDocFromPrompt()">Generate</button>
             </div>
 
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
-              <button class="btn-outline" type="button" onclick="insertTestTemplate('earthing')">+ Earthing Test Report</button>
-              <button class="btn-outline" type="button" onclick="insertTestTemplate('thermal')">+ Thermal Scan Report</button>
-              <button class="btn-outline" type="button" onclick="insertTestTemplate('ir')">+ Insulation (IR) Test Report</button>
+              <button class="btn-outline" type="button" onclick="insertTestTemplate('earthing')">+ Earthing Test (BNBC-2020 &le;1&Omega;)</button>
+              <button class="btn-outline" type="button" onclick="insertTestTemplate('thermal')">+ Thermal Scan (NETA &Delta;T)</button>
+              <button class="btn-outline" type="button" onclick="insertTestTemplate('ir')">+ Insulation IR (&ge;5M&Omega;)</button>
             </div>
 
             <label>EDITABLE REPORT NOTES</label>
-            <textarea id="reportNotes" style="min-height:170px;">1. Thermographic scan of MCC-2 identified abnormal heating on breaker B-7 (82°C).
-2. Earthing continuity &amp; earth pit resistance verified; record values in annex.
-3. Insulation resistance (IR) test at 500V/1000V DC checked across feeders.</textarea>
+            <textarea id="reportNotes" style="min-height:170px;">1. Earth Resistance Test verified per BNBC-2020 Sec 1.3.42.3 (iv) (Max <= 1.0 Ohm for Electrical System; <= 2.0 Ohm High-Rise / <= 10.0 Ohm Normal LPS).
+2. Cable Insulation Resistance (IR) Test verified per BNBC-2020 Sec 1.3.42.3 (iii) (Min >= 5.0 Mega-Ohm at 500V/1000V DC).
+3. Thermographic Scan Test evaluated per NETA Table 100.18 Priority 00-03 Delta-T criteria.</textarea>
           </div>
 
           <div class="card">
-            <div class="card-title">Office Exports (Word, Excel/CSV, PowerPoint)</div>
-            <div style="font-size:12px;color:var(--muted);margin-bottom:12px;" id="exportSub">Demo Client • RSC</div>
+            <div class="card-title">Office Exports (Word Table, Excel Worksheet, PowerPoint)</div>
+            <div style="font-size:12px;color:var(--muted);margin-bottom:12px;" id="exportSub">STERLING ACCESSORIES LTD. • BNBC-2020 / RSC</div>
             <div class="grid-3">
               <div class="export-card doc" onclick="exportWordDoc()">📄<br/>Word (.doc)</div>
-              <div class="export-card xls" onclick="exportScheduleCsv()">📊<br/>Excel / CSV</div>
+              <div class="export-card xls" onclick="exportWorksheetExcel()">📊<br/>Excel (.xlsx)</div>
               <div class="export-card ppt" onclick="exportPowerPoint()">📽<br/>PowerPoint (.pptx)</div>
             </div>
-            <div id="fileInspectBox" class="out-box" style="margin-top:14px;">আপলোড করা ফাইল/ZIP/DXF-এর তথ্য এখানে দেখাবে।</div>
+            <div id="fileInspectBox" class="out-box" style="margin-top:14px;">আপলোড করা ফাইল/DOCX/ZIP/DXF/XLSX-এর তথ্য এখানে দেখাবে।</div>
           </div>
         </div>
       </section>
@@ -295,65 +311,109 @@ DB-02 Socket/AC, 22, Y</textarea>
       <section id="mod-sld" class="module">
         <div class="mod-head">
           <h1>6. Electrical SLD &amp; Test Lab</h1>
-          <p>প্রম্পট বা Note Alignment ডকুমেন্ট থেকে SLD + এক্সেল/CSV লোড শিডিউল, অথবা DWG/DXF ফাইল থেকে অটো লোড শিডিউল</p>
+          <p>Word Form / Prompt থেকে SLD (.dxf + Canvas) ও Excel Load Schedule, অথবা DXF SLD ফাইল থেকে সরাসরি Excel Load Schedule</p>
         </div>
 
         <div class="grid-2">
           <div class="card">
-            <div class="card-title">A. Prompt → SLD &amp; Excel Load Schedule</div>
-            <label>Panel / DB Name &amp; Location</label>
-            <div class="grid-2" style="gap:8px;margin-bottom:4px;">
-              <input id="panelNameInput" value="MDB-01" onchange="saveState();drawSldCanvas()" />
-              <input id="panelLocInput" value="POLY SHED" onchange="saveState();drawSldCanvas()" />
+            <div class="card-title">A. Word Form (.docx) / Prompt → Multi-Page SLD (.dxf) &amp; Load Schedule</div>
+            <label>Word SLD Specification (.docx) আপলোড করুন (ঐচ্ছিক — নিচের প্রম্পট/নোট থেকেও তৈরি হয়)</label>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;">
+              <input type="file" id="wordSldUpload" style="flex:1;min-width:200px;margin:0;" accept=".docx,.txt,.md" onchange="handleWordFormUpload(this.files[0])" />
+              <button class="btn-green" type="button" onclick="generateSldFromWordOrPrompt()">📐 Word Form / Prompt থেকে SLD + Excel তৈরি করুন</button>
             </div>
-            <label>SLD Prompt (Voice বা Text — Note Alignment ডকুমেন্টস স্বয়ংক্রিয়ভাবে যুক্ত হবে)</label>
-            <textarea id="sldPromptText">630 kVA 11/0.415 kV Transformer -&gt; Main LT Panel -&gt; MDB-01 (150 kW, TP, 100A MCCB, 4x1Cx95mm2 NYY) -&gt; SDB-01 (36 kW, TP, 63A MCCB, 4x1Cx25mm2 NYY) -&gt; Lighting DB (9 kW, R, 32A SP MCB, 2x1Cx4mm2 BYA)</textarea>
+            <div class="grid-2" style="gap:8px;margin-bottom:2px;">
+              <div>
+                <label>DB REF / Panel Name</label>
+                <input id="panelNameInput" value="LT Panel" onchange="syncActivePanelMeta()" />
+              </div>
+              <div>
+                <label>Location</label>
+                <input id="panelLocInput" value="1st Floor Utility Building" onchange="syncActivePanelMeta()" />
+              </div>
+            </div>
+            <div class="grid-2" style="gap:8px;margin-bottom:2px;">
+              <div>
+                <label>Feed From</label>
+                <input id="feedFromInput" value="Supply (440V) from Transformer (630KVA)" onchange="syncActivePanelMeta()" />
+              </div>
+              <div>
+                <label>Incomer Breaker &amp; Cable</label>
+                <input id="incomerSpecInput" value="1000A TP (Set:720) ACB MAIN, 2(4X1C,300 mm2) NYY (TPN) + ECC-10 mm Solid Copper conductor" onchange="syncActivePanelMeta()" />
+              </div>
+            </div>
+            <label>Word Form / SLD Prompt (Voice বা Text — Multi-Panel সমর্থিত)</label>
+            <textarea id="sldPromptText">PANEL_NAME: LT Panel
+LOCATION: 1st Floor Utility Building
+FED_FROM: Feed FROM: Supply (440V) from Transformer (630KVA)
+INCOMER_BREAKER: 1000A TP (Set:720) ACB
+INCOMER_CABLE: 2 (4X1C,300 mm2), NYY (TPN) + ECC-10 mm Solid Copper conductor
+CKT-01 | R-Y-B | 630A TP MCCB | 2(4X240.0) NYY | 2(4X240.0) NYY + 1X95.0 BYA [ECC] | PFI | 0 kW
+CKT-02 | R-Y-B | 320A TP MCCB | 4X150.0 NYY | 4X150.0 NYY + 1X95.0 NYY [ECC] | MDB-02 | TCL: 175.56 KW
+CKT-03 | R-Y-B | 400A TP MCCB | 4X240.0 NYY | 4X240.0 NYY + ECC-10 mm Solid Copper conductor | MDB-01 | TCL: 222.09 KW
+CKT-04 | R-Y-B | 200A TP MCCB | NONE | NONE | SPARE | 0 KW</textarea>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button class="btn-outline" type="button" onclick="startVoiceInput('sldPromptText')">🎤 Voice SLD Prompt</button>
-              <button class="btn-amber" type="button" onclick="generateSldAndScheduleFromPrompt()">⚡ SLD &amp; Load Schedule তৈরি করুন</button>
+              <button class="btn-amber" type="button" onclick="generateSldFromWordOrPrompt()">⚡ SLD &amp; Excel Load Schedule জেনারেট করুন</button>
             </div>
+            <div id="wordSldStatusBox" class="out-box" style="margin-top:8px;min-height:52px;">Word ফাইল (.docx) বা প্রম্পট থেকে SLD (.dxf) ও Worksheet Excel (.xlsx) তৈরি করতে বাটনে ক্লিক করুন।</div>
           </div>
 
           <div class="card">
-            <div class="card-title">B. AutoCAD (.dxf / .dwg) Upload → Excel Load Schedule</div>
-            <label>SLD CAD ফাইল আপলোড (.dxf, .dwg)</label>
-            <input type="file" id="cadUpload" accept=".dxf,.dwg" onchange="parseCadFile(this.files[0])" />
+            <div class="card-title">B. DXF SLD Upload → Exact Worksheet Format Excel Load Schedule</div>
+            <label>AutoCAD SLD ফাইল আপলোড (.dxf, .dwg) বা নমুনা Excel (.xlsx / .csv)</label>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;">
+              <input type="file" id="cadUpload" style="flex:1;min-width:200px;margin:0;" accept=".dxf,.dwg,.xlsx,.xls,.csv" onchange="parseCadOrExcelFile(this.files[0])" />
+              <button class="btn-amber" type="button" onclick="reparseStagedCadFile()">⚡ DXF থেকে জেনারেট করুন</button>
+            </div>
             <div class="grid-4">
               <div><label>3P Volt (V)</label><input id="vLl" type="number" value="400" onchange="recalcTable()" /></div>
               <div><label>1P Volt (V)</label><input id="vLn" type="number" value="230" onchange="recalcTable()" /></div>
               <div><label>Demand Factor</label><input id="dfInput" type="number" step="0.05" value="0.80" onchange="recalcTable()" /></div>
               <div><label>Default PF</label><input id="pfInput" type="number" step="0.01" value="0.85" onchange="recalcTable()" /></div>
             </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button class="btn-green" type="button" onclick="exportScheduleCsv()">⬇ Excel / CSV লোড শিডিউল</button>
-              <button class="btn-blue" type="button" onclick="exportAutoCadDxf()">⬇ AutoCAD (.dxf) SLD</button>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+              <button class="btn-green" type="button" onclick="exportWorksheetExcel()">⬇ Worksheet Excel (.xlsx) ডাউনলোড</button>
+              <button class="btn-blue" type="button" onclick="exportAutoCadDxf()">⬇ Multi-Page AutoCAD (.dxf) SLD ডাউনলোড</button>
+              <button class="btn-outline" type="button" onclick="toggleWorksheetPreview()">👁 Worksheet Preview</button>
             </div>
+            <div id="dxfStatusBox" class="out-box" style="min-height:68px;">DXF SLD ফাইল আপলোড করলে বা জেনারেট বাটনে চাপলে প্যানেল অনুযায়ী SLD ও Worksheet ফরম্যাট তৈরি হবে।</div>
           </div>
         </div>
 
         <div class="card">
-          <div class="card-title">Generated SLD Preview</div>
-          <canvas id="sldCanvas" class="sld-canvas" width="1100" height="280"></canvas>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <div class="card-title" style="margin:0;">Generated SLD Preview (Multi-Page AutoCAD Busbar &amp; Circuit Layout)</div>
+            <div id="panelTabsBar" class="panel-tabs"></div>
+          </div>
+          <canvas id="sldCanvas" class="sld-canvas" width="1200" height="330"></canvas>
         </div>
 
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-            <div class="card-title" style="margin:0;">Worksheet Load Schedule (CKT REF, Phase R/Y/B, Breaker, Cable, kW, kVA, Amp)</div>
-            <button class="btn-outline" type="button" onclick="addLoadRow()">+ সার্কিট যোগ করুন</button>
+            <div class="card-title" style="margin:0;">Worksheet Format Load Schedule (INCOMER REF, CKT REF R1/Y1/B1, MCB, CABLE, EARTH, POINT REF, PTS, W/PT, TOTAL KW, R/Y/B KW)</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn-outline" type="button" onclick="addNewPanelTab()">+ নতুন Panel পেজ</button>
+              <button class="btn-outline" type="button" onclick="addLoadRow()">+ সার্কিট যোগ করুন</button>
+            </div>
           </div>
           <div style="overflow-x:auto;">
             <table>
               <thead>
                 <tr>
                   <th>CKT REF</th>
-                  <th>LOAD / POINT REF</th>
+                  <th>MCB/MCCB RATING</th>
+                  <th>PHASE NEUTRAL SIZE</th>
+                  <th>EARTH SIZE (ECC)</th>
+                  <th>POINT REF / LOAD</th>
+                  <th>PTS</th>
+                  <th>LOCATION</th>
+                  <th>WATT/PT</th>
                   <th>PHASE (TP/R/Y/B)</th>
-                  <th>BREAKER RATING</th>
-                  <th>CABLE SIZE</th>
-                  <th>EARTH</th>
-                  <th>KW</th>
-                  <th>KVA</th>
-                  <th>AMP (A)</th>
+                  <th>TOTAL KW</th>
+                  <th>R (KW)</th>
+                  <th>Y (KW)</th>
+                  <th>B (KW)</th>
                   <th>DEL</th>
                 </tr>
               </thead>
@@ -361,6 +421,7 @@ DB-02 Socket/AC, 22, Y</textarea>
             </table>
           </div>
           <div id="loadTotalsBox" class="out-box" style="margin-top:12px;min-height:55px;"></div>
+          <div id="wsPreviewBox" class="ws-preview-wrap"></div>
         </div>
       </section>
 
@@ -429,12 +490,28 @@ DB-02 Socket/AC, 22, Y</textarea>
 
 <script>
   const OFFLINE_ENGINE = "Localhost Spatial & Geometry Tracker (অফলাইন / ফ্রি)";
-  const STORAGE_KEY = "sayem_eee_studio_active_v7";
+  const STORAGE_KEY = "sayem_eee_studio_v10_word_sld_excel";
+
+  const defaultPanels = [
+    {
+      pageNo: 1,
+      panelName: "LT Panel",
+      location: "1st Floor Utility Building",
+      fedFrom: "Feed FROM: Supply (440V) from Transformer (630KVA)",
+      incomerBreaker: "1000A TP (Set:720) ACB",
+      incomerCable: "2 (4X1C,300 mm2), NYY (TPN) + ECC-10 mm Solid Copper conductor",
+      demandFactor: 0.80,
+      circuits: [
+        { ckt: "CKT-01", ph: "TP", sp: "R", breaker: "630A TP MCCB", cable: "2(4X240.0) NYY", earth: "1X95.0 BYA", desc: "PFI", pts: 0, loc: "1st Floor Utility Building", wPt: 0, kw: 0 },
+        { ckt: "CKT-02", ph: "TP", sp: "R", breaker: "320A TP MCCB", cable: "4X150.0 NYY", earth: "1X95.0 NYY", desc: "MDB-02", pts: 1, loc: "GND. FLOOR FINISHING", wPt: 175560, kw: 175.56 },
+        { ckt: "CKT-03", ph: "TP", sp: "R", breaker: "400A TP MCCB", cable: "4X240.0 NYY", earth: "ECC-10 mm Solid Copper conductor", desc: "MDB-01", pts: 1, loc: "POLY SHED", wPt: 222090, kw: 222.09 },
+        { ckt: "CKT-04", ph: "TP", sp: "R", breaker: "200A TP MCCB", cable: "", earth: "", desc: "SPARE", pts: 0, loc: "", wPt: 0, kw: 0 }
+      ]
+    }
+  ];
 
   const state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || {
-    client: "Demo Client",
-    panelName: "MDB-01",
-    panelLoc: "POLY SHED",
+    client: "STERLING ACCESSORIES LTD.",
     simMode: false,
     engine: "Gemini",
     voiceLang: "bn-BD",
@@ -446,28 +523,81 @@ DB-02 Socket/AC, 22, Y</textarea>
     sbPubKey: "",
     masterNotes: "",
     vaultDocs: [],
+    activePanelIdx: 0,
+    panels: defaultPanels,
     team: [{ name: "MD Minhaz Alam", role: "Electrical & Maintenance Engineer", email: "" }],
-    reminders: [],
-    loads: [
-      { ckt: "CKT-01", desc: "MDB-01 Main Feeder", ph: "TP", breaker: "250A TP MCCB", cable: "4x1Cx120mm2 NYY", earth: "1x1Cx70mm2 BYA", kw: 150 },
-      { ckt: "CKT-02", desc: "SDB-01 Distribution", ph: "TP", breaker: "63A TP MCCB", cable: "4x1Cx25mm2 NYY", earth: "1x1Cx16mm2 BYA", kw: 36 },
-      { ckt: "CKT-03", desc: "Lighting & Fan DB", ph: "R", breaker: "32A SP MCB", cable: "2x1Cx4mm2 BYA", earth: "1x1Cx4mm2 BYA", kw: 9 }
-    ]
+    reminders: []
   };
 
   let stagedFiles = [];
+  let lastUploadedCadFile = null;
+  let lastUploadedWordFile = null;
   let sbClient = null;
 
+  function activePanel() {
+    if (!state.panels || !state.panels.length) state.panels = JSON.parse(JSON.stringify(defaultPanels));
+    if (state.activePanelIdx >= state.panels.length) state.activePanelIdx = 0;
+    return state.panels[state.activePanelIdx];
+  }
+
+  // Matches app.py clean_autocad_text()
   function cleanAutoCadText(raw) {
     let s = String(raw || "");
     s = s.replace(/\{\\[^;]+;/g, "");
     s = s.replace(/[{}]/g, "").replace(/\\P|\\N|\^I/g, " ");
-    s = s.replace(/\\[fFA-Za-z][^;]*;/g, " ");
+    s = s.replace(/\\[fF][^;]*;/g, "");
+    s = s.replace(/\\[A-Za-z][^;]*;/g, "").trim();
+    s = s.replace(/mm²/g, "mm2").replace(/Ω/g, "Ohm");
     return s.replace(/\s+/g, " ").trim();
   }
 
+  // Extract plain text from Word (.docx) XML inside ZIP without external dependencies
+  async function extractTextFromDocxFile(file) {
+    if (!window.JSZip) {
+      return cleanAutoCadText(await file.text());
+    }
+    const zip = await JSZip.loadAsync(file);
+    const xmlFile = zip.file("word/document.xml");
+    if (!xmlFile) return "";
+    const xmlStr = await xmlFile.async("string");
+    const parser = new DOMParser();
+    const xmlDoc = parser.parseFromString(xmlStr, "application/xml");
+    const lines = [];
+
+    const paragraphs = xmlDoc.getElementsByTagName("w:p");
+    for (let i = 0; i < paragraphs.length; i++) {
+      const pNode = paragraphs[i];
+      const tNodes = pNode.getElementsByTagName("w:t");
+      let pTxt = "";
+      for (let j = 0; j < tNodes.length; j++) {
+        pTxt += tNodes[j].textContent || "";
+      }
+      if (pTxt.trim()) lines.push(pTxt.trim());
+    }
+
+    const tables = xmlDoc.getElementsByTagName("w:tbl");
+    for (let t = 0; t < tables.length; t++) {
+      const rows = tables[t].getElementsByTagName("w:tr");
+      for (let r = 0; r < rows.length; r++) {
+        const cells = rows[r].getElementsByTagName("w:tc");
+        const rowVals = [];
+        for (let c = 0; c < cells.length; c++) {
+          const ts = cells[c].getElementsByTagName("w:t");
+          let cTxt = "";
+          for (let k = 0; k < ts.length; k++) cTxt += ts[k].textContent || "";
+          rowVals.push(cTxt.replace(/\s+/g, " ").trim());
+        }
+        if (rowVals.some(Boolean)) {
+          lines.push(rowVals.join(" | "));
+        }
+      }
+    }
+
+    return lines.join("\n");
+  }
+
   function getNoteAlignmentContext() {
-    const docSnippets = state.vaultDocs.map(d => `[Doc: ${d.name}] ${d.summary || ""}`).join("\n");
+    const docSnippets = state.vaultDocs.map(d => `[Aligned File: ${d.name}]\n${d.summary || ""}`).join("\n\n");
     const master = (document.getElementById("masterVaultNotes")?.value ?? state.masterNotes ?? "").trim();
     return [master, docSnippets].filter(Boolean).join("\n\n");
   }
@@ -483,8 +613,8 @@ DB-02 Socket/AC, 22, Y</textarea>
     const el = document.getElementById("cmdVaultSummary");
     if (el) {
       el.textContent = ctx
-        ? `Note Alignment Active (${state.vaultDocs.length} files + Master Notes):\n${ctx.slice(0, 320)}${ctx.length > 320 ? "..." : ""}`
-        : "Note Alignment খালি — 3. Note Alignment-এ SOP/PDF/DOC/নোট যুক্ত করলে SLD ও Load Schedule-এ স্বয়ংক্রিয়ভাবে ব্যবহৃত হবে।";
+        ? `Note Alignment Vault Active (${state.vaultDocs.length} files + Master Notes):\n${ctx.slice(0, 320)}${ctx.length > 320 ? "..." : ""}`
+        : "Note Alignment খালি — 3. Note Alignment-এ নমুনা Word/DXF/XLSX/CSV/SOP ফাইল বা নোট যুক্ত করলে SLD ও Excel Load Schedule সেই নমুনা অনুযায়ী তৈরি ও ডাউনলোড হবে।";
     }
   }
 
@@ -499,14 +629,71 @@ DB-02 Socket/AC, 22, Y</textarea>
   }
 
   function saveState() {
-    state.client = document.getElementById("clientSelect").value;
+    state.client = document.getElementById("clientInput").value.trim() || "STERLING ACCESSORIES LTD.";
     state.engine = document.getElementById("engineSelect").value;
     state.voiceLang = document.getElementById("voiceLang").value;
-    if (document.getElementById("panelNameInput")) state.panelName = document.getElementById("panelNameInput").value;
-    if (document.getElementById("panelLocInput")) state.panelLoc = document.getElementById("panelLocInput").value;
-    document.getElementById("exportSub").textContent = `${state.client} • RSC`;
+    document.getElementById("exportSub").textContent = `${state.client} • BNBC-2020 / RSC`;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     updateVaultSummary();
+  }
+
+  function syncActivePanelMeta() {
+    const p = activePanel();
+    p.panelName = document.getElementById("panelNameInput").value.trim() || "LT Panel";
+    p.location = document.getElementById("panelLocInput").value.trim();
+    p.fedFrom = document.getElementById("feedFromInput").value.trim();
+    const inc = document.getElementById("incomerSpecInput").value.trim();
+    const parts = inc.split(",");
+    p.incomerBreaker = (parts[0] || "400A TP MCCB").trim();
+    p.incomerCable = parts.slice(1).join(",").trim();
+    saveState();
+    renderPanelTabs();
+    recalcTable();
+    drawSldCanvas();
+  }
+
+  function loadPanelInputsFromState() {
+    const p = activePanel();
+    document.getElementById("panelNameInput").value = p.panelName || "";
+    document.getElementById("panelLocInput").value = p.location || "";
+    document.getElementById("feedFromInput").value = p.fedFrom || "";
+    document.getElementById("incomerSpecInput").value = [p.incomerBreaker, p.incomerCable].filter(Boolean).join(", ");
+  }
+
+  function renderPanelTabs() {
+    const bar = document.getElementById("panelTabsBar");
+    if (!bar) return;
+    bar.innerHTML = state.panels.map((p, i) => `
+      <button type="button" class="ptab ${i === state.activePanelIdx ? "active" : ""}" onclick="selectPanelTab(${i})">
+        Page ${i + 1}: ${p.panelName} (${p.circuits.length})
+      </button>
+    `).join("");
+  }
+
+  function selectPanelTab(idx) {
+    state.activePanelIdx = idx;
+    loadPanelInputsFromState();
+    renderPanelTabs();
+    recalcTable();
+    drawSldCanvas();
+    saveState();
+  }
+
+  function addNewPanelTab() {
+    const n = state.panels.length + 1;
+    state.panels.push({
+      pageNo: n,
+      panelName: `SDB-0${n}`,
+      location: "Production Floor",
+      fedFrom: "Feed FROM: LT Panel",
+      incomerBreaker: "100A TP MCCB",
+      incomerCable: "4x1Cx50 mm2 NYY + 1x1Cx25 mm2 BYA [ECC]",
+      demandFactor: 0.80,
+      circuits: [
+        { ckt: "CKT-01", ph: "TP", sp: "R", breaker: "32A TP MCB", cable: "4x1Cx6 mm2 NYY", earth: "1x1Cx6 mm2 BYA", desc: "Distribution Feeder", pts: 1, loc: "Floor", wPt: 12000, kw: 12.0 }
+      ]
+    });
+    selectPanelTab(state.panels.length - 1);
   }
 
   function onEngineChange() {
@@ -540,6 +727,8 @@ DB-02 Socket/AC, 22, Y</textarea>
     document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
     if (btn) btn.classList.add("active");
     if (id === "sld") {
+      loadPanelInputsFromState();
+      renderPanelTabs();
       recalcTable();
       drawSldCanvas();
     }
@@ -579,15 +768,16 @@ DB-02 Socket/AC, 22, Y</textarea>
 
   function offlineSpatialAnalysis(kind, promptText, imageFile) {
     const vaultCtx = getNoteAlignmentContext();
-    const totalKw = state.loads.reduce((acc, r) => acc + (parseFloat(r.kw) || 0), 0);
+    const p = activePanel();
+    const totalKw = state.panels.reduce((acc, pnl) => acc + pnl.circuits.reduce((s, r) => s + (parseFloat(r.kw) || 0), 0), 0);
     const fileNote = imageFile ? `\n• File: ${imageFile.name} (${Math.round(imageFile.size / 1024)} KB)` : "";
-    return `[${OFFLINE_ENGINE}] — Client: ${state.client} | Panel: ${state.panelName}\n• Task: ${kind}\n• Circuits: ${state.loads.length} | Total Load: ${totalKw.toFixed(2)} kW${fileNote}\n• Note Alignment Docs Count: ${state.vaultDocs.length}${vaultCtx ? "\n• Aligned Context: " + vaultCtx.slice(0, 220) : ""}\n• Prompt: ${promptText.slice(0, 220)}\n• Standards: BNBC-2020, NFPA 70, RSC Fire Safety Manual`;
+    return `[${OFFLINE_ENGINE}] — Client: ${state.client} | Active Panel: ${p.panelName}\n• Task: ${kind}\n• Total Panels: ${state.panels.length} | Total Connected Load: ${totalKw.toFixed(2)} kW${fileNote}\n• Aligned Vault Files: ${state.vaultDocs.length}${vaultCtx ? "\n• Aligned Context: " + vaultCtx.slice(0, 240) : ""}\n• Prompt Summary: ${promptText.slice(0, 220)}\n• Standards: BNBC-2020 (Earth <= 1 Ohm, IR >= 5 MOhm, IEC Cable Color), NFPA 70, RSC`;
   }
 
   async function callSelectedEngine(promptText, imageFile, kind = "General") {
     const vaultCtx = getNoteAlignmentContext();
     const fullPrompt = vaultCtx
-      ? `Note Alignment Reference Documents:\n${vaultCtx}\n\nUser Request:\n${promptText}`
+      ? `Note Alignment Vault Sample Documents & Rules:\n${vaultCtx}\n\nUser Prompt:\n${promptText}`
       : promptText;
 
     const eng = state.engine;
@@ -636,7 +826,7 @@ DB-02 Socket/AC, 22, Y</textarea>
           "anthropic-version": "2023-06-01",
           "anthropic-dangerous-direct-browser-access": "true"
         },
-        body: JSON.stringify({ model: "claude-3-5-sonnet-20240620", max_tokens: 1024, messages: [{ role: "user", content: fullPrompt }] })
+        body: JSON.stringify({ model: "claude-3-5-sonnet-20240620", max_tokens: 2048, messages: [{ role: "user", content: fullPrompt }] })
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error?.message || "Claude API error");
@@ -666,19 +856,1103 @@ DB-02 Socket/AC, 22, Y</textarea>
     }
   }
 
+  // =========================================================================
+  // WORD FORM (.DOCX) & MULTI-PANEL PROMPT -> SLD (.DXF + CANVAS) & EXCEL
+  // =========================================================================
+  async function handleWordFormUpload(file) {
+    if (!file) return;
+    lastUploadedWordFile = file;
+    const statusBox = document.getElementById("wordSldStatusBox");
+    statusBox.textContent = `Word ফাইল (${file.name}) পড়া হচ্ছে...`;
+
+    let extracted = "";
+    if (file.name.toLowerCase().endsWith(".docx")) {
+      extracted = await extractTextFromDocxFile(file);
+    } else {
+      extracted = cleanAutoCadText(await file.text());
+    }
+
+    if (extracted.trim()) {
+      document.getElementById("sldPromptText").value = extracted.trim();
+      await generateSldFromWordOrPrompt();
+    } else {
+      statusBox.textContent = `⚠ ${file.name} থেকে টেক্সট পাওয়া যায়নি।`;
+    }
+  }
+
+  function parseWordFormMultiPanelText(rawText) {
+    // Mirrors app.py parse_offline_multi_panel() + pipe-line support
+    const lines = String(rawText || "").split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const panels = [];
+    let current = null;
+
+    const makePanel = (panelName = "MDB-01") => ({
+      pageNo: panels.length + 1,
+      panelName,
+      location: document.getElementById("panelLocInput")?.value || "1st Floor Utility Building",
+      fedFrom: document.getElementById("feedFromInput")?.value || "Feed FROM: Supply (440V) from Transformer (630KVA)",
+      incomerBreaker: "400A TP MCCB",
+      incomerCable: "4x1Cx240 mm2 NYY [TPN] + 1x1Cx120 mm2 BYA [ECC]",
+      demandFactor: parseFloat(document.getElementById("dfInput")?.value || 0.80),
+      circuits: []
+    });
+
+    const keyAliases = {
+      panel_name: ["panel_name", "panel name", "panel id", "db name", "lt panel", "sub panel", "panel"],
+      location: ["location", "area", "floor", "zone", "room"],
+      fed_from: ["fed_from", "fed from", "feed from", "incoming from", "source"],
+      demand_factor: ["demand_factor", "demand factor", "df", "d.f"],
+      incomer_breaker: ["incomer_breaker", "incomer breaker", "incomer", "main breaker"],
+      incomer_cable: ["incomer_cable", "incomer cable", "incoming cable", "main cable"]
+    };
+
+    for (const line of lines) {
+      if ((line.includes(":") || line.includes("=")) && !line.includes("|")) {
+        const sep = line.includes(":") ? ":" : "=";
+        const idx = line.indexOf(sep);
+        const kClean = line.slice(0, idx).trim().toLowerCase().replace(/[^a-z0-9\s_]/g, "").trim();
+        const vClean = cleanAutoCadText(line.slice(idx + 1).trim());
+
+        if (keyAliases.panel_name.includes(kClean)) {
+          if (current && current.circuits.length) panels.push(current);
+          current = makePanel(vClean);
+          continue;
+        }
+
+        if (!current) current = makePanel(document.getElementById("panelNameInput")?.value || "LT Panel");
+
+        for (const [targetKey, aliases] of Object.entries(keyAliases)) {
+          if (targetKey !== "panel_name" && aliases.some(a => a === kClean || kClean.includes(a))) {
+            if (targetKey === "location") current.location = vClean;
+            else if (targetKey === "fed_from") current.fedFrom = vClean;
+            else if (targetKey === "incomer_breaker") current.incomerBreaker = vClean;
+            else if (targetKey === "incomer_cable") current.incomerCable = vClean;
+            else if (targetKey === "demand_factor") current.demandFactor = parseFloat(vClean) || 0.80;
+            break;
+          }
+        }
+        continue;
+      }
+
+      if (/^\[?CIRCUITS?\]?$/i.test(line)) {
+        if (!current) current = makePanel(document.getElementById("panelNameInput")?.value || "LT Panel");
+        continue;
+      }
+
+      if (line.includes("|")) {
+        if (!current) current = makePanel(document.getElementById("panelNameInput")?.value || "LT Panel");
+        const parts = line.split("|").map(p => cleanAutoCadText(p));
+        if (parts.length >= 4 && !/^(ckt no|circuit|sl)/i.test(parts[0])) {
+          const phRaw = (parts[1] || "R-Y-B").toUpperCase();
+          const isTp = (phRaw.includes("R") && phRaw.includes("Y")) || phRaw.includes("TP") || /TP/i.test(parts[2] || "");
+          const sp = phRaw.includes("Y") && !isTp ? "Y" : (phRaw.includes("B") && !isTp ? "B" : "R");
+          const brk = (parts[2] || (isTp ? "100A TP MCCB" : "16A SP MCB")).replace(/^(\d+)\s+(TP|SP|DP|FP)\b/i, "$1A $2");
+          const intCbl = parts[3] || "";
+          const outCbl = (parts[4] && parts[4].toUpperCase() !== "NONE") ? parts[4] : intCbl;
+          const desc = parts[5] || "Load";
+          const ratingTxt = parts.slice(6).join(" ") || desc;
+          const isSpare = /spare/i.test(desc);
+
+          let kw = 0;
+          if (!isSpare) {
+            const kwM = ratingTxt.match(/(\d+(?:\.\d+)?)\s*kw/i);
+            const wM = ratingTxt.match(/(\d+(?:\.\d+)?)\s*w\b/i);
+            const aM = ratingTxt.match(/(\d+(?:\.\d+)?)\s*a\b/i);
+            if (kwM) kw = parseFloat(kwM[1]);
+            else if (wM) kw = Math.round((parseFloat(wM[1]) / 1000) * 1000) / 1000;
+            else if (aM && !/mccb|mcb|acb/i.test(ratingTxt)) {
+              const amp = parseFloat(aM[1]);
+              kw = Math.round(((isTp ? 1.732 * 400 : 230) * amp * 0.85) / 10) / 100;
+            }
+          }
+
+          let phCable = outCbl, eccCable = "";
+          if (outCbl.includes("+")) {
+            const cp = outCbl.split("+");
+            phCable = cp[0].trim();
+            eccCable = cp.slice(1).join("+").replace(/\[ECC\]|\(ECC\)/gi, "").trim();
+          }
+
+          const ptsM = `${desc} ${ratingTxt}`.match(/(\d+)\s*(?:pcs|p\b)/i);
+          const pts = isSpare ? 0 : (ptsM ? parseInt(ptsM[1], 10) : (kw > 0 ? 1 : 0));
+          const wPt = (!isSpare && kw > 0) ? Math.round(((kw * 1000) / Math.max(1, pts)) * 100) / 100 : 0;
+
+          current.circuits.push({
+            ckt: parts[0] || `CKT-${String(current.circuits.length + 1).padStart(2, "0")}`,
+            ph: isTp ? "TP" : "SP",
+            sp,
+            breaker: brk,
+            cable: isSpare ? "" : phCable,
+            earth: isSpare ? "" : eccCable,
+            desc,
+            pts,
+            loc: current.location,
+            wPt,
+            kw,
+            rawOutCable: outCbl
+          });
+        }
+        continue;
+      }
+
+      if (/^(CKT|CIRCUIT|F)[-\s]?\d+/i.test(line)) {
+        if (!current) current = makePanel(document.getElementById("panelNameInput")?.value || "LT Panel");
+        const parts = line.split(/[,;]/).map(p => cleanAutoCadText(p));
+        const phRaw = (parts.find(p => /^(R-Y-B|RYB|R|Y|B)$/i.test(p)) || "R-Y-B").toUpperCase();
+        const isTp = (phRaw.includes("R") && phRaw.includes("Y")) || /TP/i.test(line);
+        const sp = phRaw.includes("Y") && !isTp ? "Y" : (phRaw.includes("B") && !isTp ? "B" : "R");
+        const brk = (parts.find(p => /(MCB|MCCB|ACB|FUSE|\d+A)/i.test(p) && p !== parts[0]) || (isTp ? "100A TP MCCB" : "16A SP MCB")).replace(/^(\d+)\s+(TP|SP|DP|FP)\b/i, "$1A $2");
+        const cbl = parts.find(p => /(mm2|BYA|NYY|Busbar|Flexible)/i.test(p)) || "";
+        const desc = parts.length >= 3 ? parts[parts.length - 2] : (parts[parts.length - 1] || "Load");
+        const rTxt = parts.find(p => /(KW|\bW\b|TCL)/i.test(p) && !/MCB|MCCB/i.test(p)) || "";
+        const isSpare = /spare/i.test(desc);
+        const kwM = `${desc} ${rTxt}`.match(/(\d+(?:\.\d+)?)\s*kw/i);
+        const kw = isSpare ? 0 : (kwM ? parseFloat(kwM[1]) : 10);
+
+        current.circuits.push({
+          ckt: parts[0],
+          ph: isTp ? "TP" : "SP",
+          sp,
+          breaker: brk,
+          cable: isSpare ? "" : cbl,
+          earth: isSpare ? "" : "1x1Cx16 mm2 BYA",
+          desc,
+          pts: isSpare ? 0 : 1,
+          loc: current.location,
+          wPt: isSpare ? 0 : kw * 1000,
+          kw,
+          rawOutCable: cbl
+        });
+      }
+    }
+
+    if (current && current.circuits.length) panels.push(current);
+    return panels;
+  }
+
+  async function generateSldFromWordOrPrompt() {
+    const promptTxt = document.getElementById("sldPromptText").value.trim();
+    const vaultCtx = getNoteAlignmentContext();
+    const combined = [promptTxt, vaultCtx].filter(Boolean).join("\n");
+    const parsed = parseWordFormMultiPanelText(combined);
+
+    if (!parsed.length) {
+      alert("Word ফাইল বা প্রম্পট থেকে কোনো প্যানেল/সার্কিট পাওয়া যায়নি।");
+      return;
+    }
+
+    state.panels = parsed;
+    state.activePanelIdx = 0;
+    loadPanelInputsFromState();
+    renderPanelTabs();
+    recalcTable();
+    drawSldCanvas();
+    saveState();
+
+    // Auto-generate Multi-Page DXF SLD & Worksheet Excel (.xlsx) just like app.py workflow
+    exportAutoCadDxf();
+    setTimeout(() => exportWorksheetExcel(), 350);
+
+    const totalCkts = parsed.reduce((acc, p) => acc + p.circuits.length, 0);
+    const totalKw = parsed.reduce((acc, p) => acc + p.circuits.reduce((s, c) => s + (parseFloat(c.kw) || 0), 0), 0);
+    document.getElementById("wordSldStatusBox").textContent =
+      `✔ Word/Prompt → SLD & Load Schedule সম্পন্ন: ${parsed.length} Panel Page, ${totalCkts} Circuits, Total Load ${totalKw.toFixed(2)} kW। Multi-Page .dxf এবং Worksheet .xlsx ডাউনলোড শুরু হয়েছে।`;
+  }
+
+  // =========================================================================
+  // DXF SPATIAL PARSER (MATCHING app.py extract_spatial_items_from_dxf & parse_multi_panel_dxf)
+  // =========================================================================
+  function isTitleBlockJunk(tUp) {
+    const junk = [
+      "BUSBAR", "CU BU", "DRAWING TITLE", "PROJECT NAME", "PROJECT:", "CONSULTANT",
+      "PREPARED BY", "CHECKED", "APPROVED BY", "COMPANY SEAL", "DATE :", "REVISION",
+      "YOUNG4EVER", "STERLING", "LEAD ENGINEERING", "AMAN ULLAH", "MINHAZ ALAM",
+      "KAMRUZZAMAN", "ABC LICENSE", "MIEB", "SREDA", "PLOT #", "KASHIMPUR", "FATULLAH",
+      "NARAYANGANJ", "GAZIPUR", "PAGE NO", "DB REF:", "FEED FROM:", "TOTAL CONNECTED LOAD",
+      "NB:", "CABLE DISTANCE"
+    ];
+    return junk.some(k => tUp.includes(k));
+  }
+
+  function parseSingleCircuitTexts(colTexts, cno, phaseType, singlePhase, defaultLoc) {
+    let mcbRating = "";
+    let cableSize = "";
+    let earthSize = "N/A";
+    let pointRef = "";
+    let noOfPoints = 0;
+    let location = defaultLoc || "";
+    let wattPerPoint = 0;
+    let totalKw = 0;
+
+    for (const txt of colTexts) {
+      const tUp = txt.toUpperCase();
+      if (/^(RYB|R|Y|B|CKT)[-\s]?\d+$/.test(tUp)) continue;
+      if (isTitleBlockJunk(tUp)) continue;
+
+      if ((tUp.includes("MCCB") || tUp.includes("MCB") || tUp.includes("FUSE")) && !tUp.includes("INDIVIDUALLY PROTECTED")) {
+        mcbRating = txt;
+        if (/\bSP\b/.test(tUp)) phaseType = "SP";
+        else if (/\bTP\b/.test(tUp)) phaseType = "TP";
+        continue;
+      }
+
+      if (tUp.includes("ECC")) {
+        earthSize = txt.replace(/\[ECC\]|\(ECC\)/gi, "").replace(/^\+\s*/, "").trim();
+        continue;
+      }
+
+      if (tUp.includes("NYY") || tUp.includes("BYA") || tUp.includes("FLEXIBLE") || tUp.includes("XLPE")) {
+        const cleanC = txt.replace(/\[(TPN|SPN|TP|SP)\]/gi, "").trim();
+        if (!cableSize || /TPN|SPN|4X|2X/.test(tUp)) cableSize = cleanC;
+        continue;
+      }
+
+      const kwM = tUp.match(/(?:TCL|TOTAL|LOAD)\s*[:=\-~]?\s*(\d+(?:\.\d+)?)\s*KW/);
+      const eqKw = tUp.match(/[=~]\s*(\d+(?:\.\d+)?)\s*KW/);
+      const anyKw = tUp.match(/(\d+(?:\.\d+)?)\s*KW/);
+      const wM = tUp.match(/(\d+(?:\.\d+)?)\s*W\b/);
+
+      if (kwM) totalKw = parseFloat(kwM[1]);
+      else if (eqKw) totalKw = parseFloat(eqKw[1]);
+      else if (anyKw && totalKw === 0) totalKw = parseFloat(anyKw[1]);
+      else if (wM && totalKw === 0 && !tUp.includes("KVAR")) {
+        totalKw = Math.round((parseFloat(wM[1]) / 1000) * 1000) / 1000;
+      }
+
+      const pMatch = tUp.match(/\((\d+)\s*P\b/);
+      const ptsPcs = [...tUp.matchAll(/(\d+)\s*PCS\b/g)];
+      const ptsW = [...tUp.matchAll(/(\d+)\s*[xX]\s*\d+\s*W?\s*=/g)];
+      if (pMatch) noOfPoints = parseInt(pMatch[1], 10);
+      else if (ptsPcs.length) noOfPoints = ptsPcs.reduce((a, m) => a + parseInt(m[1], 10), 0);
+      else if (ptsW.length) noOfPoints = ptsW.reduce((a, m) => a + parseInt(m[1], 10), 0);
+      else if (totalKw > 0 && noOfPoints === 0) noOfPoints = 1;
+
+      let cleanDesc = txt.replace(/(?:TCL|TOTAL|LOAD)?\s*[:=\-~]?\s*\d+(?:\.\d+)?\s*KW.*/i, "").trim();
+      cleanDesc = cleanDesc.replace(/PAGE[-\s]*\d+/i, "").replace(/^[ ,.-]+|[ ,.-]+$/g, "");
+      const hyphenLoc = cleanDesc.match(/(?:PCS|W|KW|\))\s*[\-–—]\s*([A-Za-z][A-Za-z0-9\s/&]+)$/i);
+      if (hyphenLoc) {
+        location = hyphenLoc[1].trim();
+        cleanDesc = cleanDesc.slice(0, hyphenLoc.index).replace(/^[ ,.-]+|[ ,.-]+$/g, "");
+      }
+      cleanDesc = cleanDesc.replace(/\(\s*\d+\s*P.*?\)/gi, "").replace(/\b\d+\s*PCS\s*[xX]\s*\d+(?:\.\d+)?\s*W\b/gi, "").trim();
+      if (cleanDesc && !pointRef && !/^\d+\s*PCS\s*[xX]\s*\d+/i.test(cleanDesc)) {
+        pointRef = cleanDesc;
+      }
+    }
+
+    if (!pointRef && totalKw === 0) {
+      pointRef = "SPARE";
+      earthSize = "";
+    }
+    if (totalKw > 0) {
+      wattPerPoint = Math.round(((totalKw * 1000) / Math.max(noOfPoints, 1)) * 100) / 100;
+    }
+
+    return {
+      ckt: `CKT-${String(cno).padStart(2, "0")}`,
+      ph: phaseType,
+      sp: singlePhase,
+      breaker: mcbRating || (phaseType === "TP" ? "100A TP MCCB" : "16A SP MCB"),
+      cable: cableSize,
+      earth: earthSize,
+      desc: pointRef,
+      pts: totalKw > 0 ? Math.max(1, noOfPoints) : noOfPoints,
+      loc: location,
+      wPt: wattPerPoint,
+      kw: totalKw
+    };
+  }
+
+  function parseDxfContentToPanels(rawDxf, fallbackTitle) {
+    const lines = String(rawDxf || "").split(/\r?\n/);
+    const entities = [];
+    for (let i = 0; i < lines.length - 1; i++) {
+      const code = lines[i].trim();
+      const val = lines[i + 1].trim();
+      if (code === "0" && (val === "TEXT" || val === "MTEXT" || val === "ATTRIB")) {
+        let x = 0, y = 0, txt = "";
+        for (let j = i + 2; j < Math.min(i + 55, lines.length - 1); j += 2) {
+          const c = lines[j].trim();
+          const v = lines[j + 1].trim();
+          if (c === "0") break;
+          if (c === "10") x = parseFloat(v) || 0;
+          else if (c === "20") y = parseFloat(v) || 0;
+          else if (c === "1" || c === "3") txt += (txt ? " " : "") + v;
+        }
+        const cleaned = cleanAutoCadText(txt);
+        if (cleaned) entities.push({ x, y, text: cleaned });
+      }
+    }
+
+    if (!entities.length) return [];
+
+    const anchors = [];
+    for (const it of entities) {
+      const tUp = it.text.toUpperCase();
+      if ((tUp.includes("DETAILS OF") || tUp.includes("DB REF:") || tUp.includes("DB REF :") || tUp.includes("PAGE NO")) &&
+          !tUp.includes("PHASE LOAD") && !tUp.includes("EARTH") && !tUp.includes("LEGEND") && !tUp.includes("LIST OF")) {
+        anchors.push(it);
+      }
+    }
+    anchors.sort((a, b) => a.x - b.x);
+    const grouped = [];
+    for (const anc of anchors) {
+      if (!grouped.length || Math.abs(anc.x - grouped[grouped.length - 1].x) > 2000) {
+        grouped.push(anc);
+      }
+    }
+    if (!grouped.length) grouped.push({ x: 0, y: 0, text: fallbackTitle || "SLD Panel" });
+
+    const panels = [];
+    grouped.forEach((anc, idx) => {
+      const lx = idx === 0 ? -1e15 : (grouped[idx - 1].x + anc.x) / 2;
+      const rx = idx === grouped.length - 1 ? 1e15 : (anc.x + grouped[idx + 1].x) / 2;
+      const zoneItems = entities.filter(it => it.x >= lx && it.x <= rx);
+      if (!zoneItems.length) return;
+
+      const ys = zoneItems.map(it => it.y);
+      const minY = Math.min(...ys), maxY = Math.max(...ys);
+      const cutoffY = minY + (maxY - minY) * 0.08;
+
+      const markers = [];
+      for (const it of zoneItems) {
+        if (it.y < cutoffY) continue;
+        const up = it.text.toUpperCase().trim();
+        let m = up.match(/^(RYB|R|Y|B)[\s_-]?(\d+)$/);
+        if (!m) {
+          const cktM = up.match(/^(?:CKT|CIRCUIT)[\s_-]?(\d+)(?:[\s_-]?(RYB|R|Y|B))?$/);
+          if (cktM) m = [up, cktM[2] || "RYB", cktM[1]];
+        }
+        if (m) markers.push({ phaseCode: m[1], cktNo: parseInt(m[2], 10), x: it.x, y: it.y });
+      }
+
+      let panelName = anc.text.replace(/.*DETAILS\s+OF\s*/i, "").replace(/DB\s*REF\s*[:\-]?\s*/i, "").trim();
+      let feedFrom = "Supply (440V) LT Panel";
+      let location = "";
+      let incomerBrk = "400A TP MCCB";
+      let incomerCbl = "";
+
+      for (const it of zoneItems) {
+        const tUp = it.text.toUpperCase();
+        if (tUp.includes("DB REF")) {
+          const m = it.text.match(/DB\s*REF\s*[:\-]?\s*(.+)$/i);
+          if (m) panelName = m[1].trim();
+        }
+        if (tUp.includes("FEED FROM")) {
+          const fm = it.text.match(/FEED\s+FROM\s*[:\-]?\s*(.+?)(?:LOCATION|$)/i);
+          if (fm) feedFrom = fm[1].trim();
+          const lm = it.text.match(/LOCATION\s*[:\-]?\s*(.+)$/i);
+          if (lm) location = lm[1].trim();
+        }
+        if (tUp.includes("LOCATION:") && !location) location = it.text.split(":")[1].trim();
+        if ((tUp.includes("MCCB") || tUp.includes("ACB") || tUp.includes("VCB")) && /\b(100|125|160|200|250|320|400|500|630|800|1000|1250|1600)\s*A\b/.test(tUp)) {
+          incomerBrk = it.text.slice(0, 40);
+        }
+        if (/\b(300|240|185|150|120|95|70|50)\s*mm2/i.test(it.text) && !incomerCbl) {
+          incomerCbl = it.text.slice(0, 48);
+        }
+      }
+
+      const circuits = [];
+      if (markers.length) {
+        const xSpread = Math.max(...markers.map(m => m.x)) - Math.min(...markers.map(m => m.x));
+        const ySpread = Math.max(...markers.map(m => m.y)) - Math.min(...markers.map(m => m.y));
+        const isVertical = ySpread > xSpread;
+
+        markers.sort((a, b) => a.cktNo - b.cktNo || b.y - a.y || a.x - b.x);
+        const coords = [...new Set(markers.map(m => Math.round((isVertical ? m.y : m.x) * 10) / 10))].sort((a, b) => a - b);
+        const diffs = [];
+        for (let k = 0; k < coords.length - 1; k++) {
+          const d = coords[k + 1] - coords[k];
+          if (d > (isVertical ? 1 : 10)) diffs.push(d);
+        }
+        const tol = diffs.length ? Math.min(...diffs) * 0.55 : (isVertical ? 30 : 600000);
+
+        const seen = new Set();
+        for (const pm of markers) {
+          if (seen.has(pm.cktNo)) continue;
+          seen.add(pm.cktNo);
+          const phaseType = pm.phaseCode === "RYB" ? "TP" : "SP";
+          const sp = pm.phaseCode === "RYB" ? "R" : pm.phaseCode;
+          const colTexts = zoneItems
+            .filter(it => it.y >= cutoffY && (isVertical ? Math.abs(it.y - pm.y) <= tol : (Math.abs(it.x - pm.x) <= tol && it.y <= pm.y + tol * 1.6)))
+            .map(it => it.text);
+          circuits.push(parseSingleCircuitTexts(colTexts, pm.cktNo, phaseType, sp, location));
+        }
+      } else {
+        const candidates = zoneItems.filter(it => {
+          const up = it.text.toUpperCase();
+          if (isTitleBlockJunk(up)) return false;
+          return /\b(\d+\s*A\s*(?:TP|SP)?\s*(?:MCCB|MCB|ACB|VCB)|NYY|BYA|XLPE|N2XSEY|\d+(?:\.\d+)?\s*KW|\d+(?:\.\d+)?\s*KVA|MDB|SDB|FDB|BDB|PFI|SPARE)\b/i.test(up);
+        });
+
+        candidates.slice(0, 35).forEach((cand, i) => {
+          const rowParsed = parseSingleCircuitTexts([cand.text], i + 1, "TP", "R", location);
+          if (!rowParsed.desc || rowParsed.desc === cand.text) {
+            rowParsed.desc = cand.text.slice(0, 36);
+          }
+          if (rowParsed.kw === 0 && !/spare/i.test(cand.text)) {
+            const kvaM = cand.text.match(/(\d+(?:\.\d+)?)\s*kva/i);
+            if (kvaM) rowParsed.kw = Math.round(parseFloat(kvaM[1]) * 0.85 * 100) / 100;
+            else rowParsed.kw = 15;
+          }
+          circuits.push(rowParsed);
+        });
+      }
+
+      if (circuits.length) {
+        panels.push({
+          pageNo: panels.length + 1,
+          panelName: panelName || `PANEL-${idx + 1}`,
+          location,
+          fedFrom: `Feed FROM: ${feedFrom}`,
+          incomerBreaker: incomerBrk,
+          incomerCable: incomerCbl,
+          demandFactor: parseFloat(document.getElementById("dfInput")?.value || 0.8),
+          circuits
+        });
+      }
+    });
+
+    return panels;
+  }
+
+  async function reparseStagedCadFile() {
+    const inp = document.getElementById("cadUpload");
+    const file = inp?.files?.[0] || lastUploadedCadFile;
+    if (!file) return alert("আগে Choose File থেকে .dxf, .dwg, .xlsx বা .csv ফাইল সিলেক্ট করুন।");
+    await parseCadOrExcelFile(file);
+  }
+
+  async function parseCadOrExcelFile(file) {
+    if (!file) return;
+    lastUploadedCadFile = file;
+    const lower = file.name.toLowerCase();
+    const statusBox = document.getElementById("dxfStatusBox");
+
+    if (lower.endsWith(".dxf")) {
+      const raw = await file.text();
+      const panels = parseDxfContentToPanels(raw, file.name.replace(/\.dxf$/i, ""));
+      if (panels.length) {
+        state.panels = panels;
+        state.activePanelIdx = 0;
+        loadPanelInputsFromState();
+        renderPanelTabs();
+        recalcTable();
+        drawSldCanvas();
+        saveState();
+        const totalCkts = panels.reduce((a, p) => a + p.circuits.length, 0);
+        statusBox.textContent = `✔ DXF Spatial Tracker: ${file.name} থেকে ${panels.length}টি Panel পেজ ও ${totalCkts}টি সার্কিট এক্সট্র্যাক্ট হয়েছে।`;
+      } else {
+        statusBox.textContent = `⚠ ${file.name}-এ কোনো সার্কিট ডাটা পাওয়া যায়নি।`;
+      }
+    } else if ((lower.endsWith(".xlsx") || lower.endsWith(".xls") || lower.endsWith(".csv")) && window.XLSX) {
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type: "array" });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, { header: 1 });
+      const parsedCircuits = [];
+      let detectedName = file.name.replace(/\.[^.]+$/, "");
+      rows.forEach((r) => {
+        const joined = r.map(c => String(c || "").trim()).join(" ");
+        const dbM = joined.match(/DB\s*REF\.?\s*[:\-]?\s*([^,]+)/i);
+        if (dbM) detectedName = dbM[1].trim();
+        if (r.length >= 6 && /^(R|Y|B)\d+$/i.test(String(r[1] || "").trim())) {
+          const cktCode = String(r[1]).trim().toUpperCase();
+          const kwVal = parseFloat(r[9]) || (parseFloat(r[10]) || 0) * 3 || 0;
+          const isTp = (parseFloat(r[10]) > 0 && !r[11]) || /TP/i.test(String(r[2] || ""));
+          parsedCircuits.push({
+            ckt: `CKT-${cktCode.replace(/^[RYB]/, "").padStart(2, "0")}`,
+            ph: isTp ? "TP" : "SP",
+            sp: cktCode[0],
+            breaker: String(r[2] || "100A TP MCCB"),
+            cable: String(r[3] || "").replace(/\n/g, " "),
+            earth: String(r[4] || "").replace(/\n/g, " "),
+            desc: String(r[5] || "Load"),
+            pts: parseInt(r[6], 10) || 1,
+            loc: String(r[7] || ""),
+            wPt: parseFloat(r[8]) || 0,
+            kw: kwVal
+          });
+        }
+      });
+      if (parsedCircuits.length) {
+        state.panels = [{
+          pageNo: 1,
+          panelName: detectedName,
+          location: parsedCircuits[0]?.loc || "",
+          fedFrom: "Feed FROM: LT Panel",
+          incomerBreaker: "400A TP MCCB",
+          incomerCable: "",
+          demandFactor: 0.80,
+          circuits: parsedCircuits
+        }];
+        state.activePanelIdx = 0;
+        loadPanelInputsFromState();
+        renderPanelTabs();
+        recalcTable();
+        drawSldCanvas();
+        saveState();
+        statusBox.textContent = `✔ Worksheet Excel Imported: ${file.name} (${parsedCircuits.length} circuits loaded).`;
+      } else {
+        statusBox.textContent = `ℹ ${file.name} লোড হয়েছে — Note Alignment-এ নমুনা হিসেবে সংরক্ষিত।`;
+      }
+    } else {
+      statusBox.textContent = `CAD File Staged: ${file.name} (${Math.round(file.size / 1024)} KB). ব্রাউজারে পূর্ণ জ্যামিতি পার্সিংয়ের জন্য AutoCAD থেকে .dxf ফরম্যাটে সেভ করে আপলোড করুন।`;
+    }
+  }
+
+  function recalcTable() {
+    const p = activePanel();
+    const df = parseFloat(document.getElementById("dfInput")?.value || p.demandFactor || 0.8);
+    const pf = parseFloat(document.getElementById("pfInput")?.value || 0.85) || 0.85;
+    p.demandFactor = df;
+
+    let sumKw = 0, rSum = 0, ySum = 0, bSum = 0;
+    const tbody = document.getElementById("loadTableBody");
+    if (!tbody) return;
+
+    tbody.innerHTML = p.circuits.map((row, idx) => {
+      const kw = parseFloat(row.kw) || 0;
+      const isSpare = /spare/i.test(row.desc || "");
+      let rKw = 0, yKw = 0, bKw = 0;
+      if (!isSpare && kw > 0) {
+        if (row.ph === "TP") {
+          rKw = Math.round((kw / 3) * 1000) / 1000;
+          yKw = Math.round((kw / 3) * 1000) / 1000;
+          bKw = Math.round((kw - rKw - yKw) * 1000) / 1000;
+        } else if (row.sp === "Y") yKw = kw;
+        else if (row.sp === "B") bKw = kw;
+        else rKw = kw;
+      }
+      sumKw += kw;
+      rSum += rKw;
+      ySum += yKw;
+      bSum += bKw;
+
+      return `
+        <tr>
+          <td><input style="margin:0;width:72px" value="${row.ckt}" onchange="activePanel().circuits[${idx}].ckt=this.value;saveState();drawSldCanvas()" /></td>
+          <td><input style="margin:0;width:130px" value="${row.breaker}" onchange="activePanel().circuits[${idx}].breaker=this.value;saveState();drawSldCanvas()" /></td>
+          <td><input style="margin:0;width:140px" value="${row.cable}" onchange="activePanel().circuits[${idx}].cable=this.value;saveState()" /></td>
+          <td><input style="margin:0;width:120px" value="${row.earth || ""}" onchange="activePanel().circuits[${idx}].earth=this.value;saveState()" /></td>
+          <td><input style="margin:0;width:165px" value="${row.desc}" onchange="activePanel().circuits[${idx}].desc=this.value;saveState();drawSldCanvas()" /></td>
+          <td><input style="margin:0;width:52px" type="number" value="${row.pts || 0}" onchange="activePanel().circuits[${idx}].pts=parseInt(this.value)||0;saveState()" /></td>
+          <td><input style="margin:0;width:110px" value="${row.loc || ""}" onchange="activePanel().circuits[${idx}].loc=this.value;saveState()" /></td>
+          <td><input style="margin:0;width:72px" type="number" value="${row.wPt || 0}" onchange="activePanel().circuits[${idx}].wPt=parseFloat(this.value)||0;saveState()" /></td>
+          <td>
+            <select style="margin:0;width:68px" onchange="updateCircuitPhase(${idx}, this.value)">
+              <option value="TP" ${row.ph === "TP" ? "selected" : ""}>TP</option>
+              <option value="R" ${row.ph === "SP" && row.sp === "R" ? "selected" : ""}>R</option>
+              <option value="Y" ${row.ph === "SP" && row.sp === "Y" ? "selected" : ""}>Y</option>
+              <option value="B" ${row.ph === "SP" && row.sp === "B" ? "selected" : ""}>B</option>
+            </select>
+          </td>
+          <td><input style="margin:0;width:75px" type="number" step="0.01" value="${kw}" onchange="activePanel().circuits[${idx}].kw=parseFloat(this.value)||0;saveState();recalcTable();drawSldCanvas()" /></td>
+          <td>${rKw.toFixed(3)}</td>
+          <td>${yKw.toFixed(3)}</td>
+          <td>${bKw.toFixed(3)}</td>
+          <td><button class="btn-outline" style="padding:4px 7px;" onclick="activePanel().circuits.splice(${idx},1);saveState();recalcTable();drawSldCanvas()">✕</button></td>
+        </tr>
+      `;
+    }).join("");
+
+    const demKw = sumKw * df;
+    const demKva = demKw / pf;
+    document.getElementById("loadTotalsBox").textContent =
+      `DB REF: ${p.panelName} (${p.location || "N/A"}) | TOTAL CONNECTED LOAD: ${sumKw.toFixed(3)} KW | PHASE R/Y/B: ${rSum.toFixed(3)} / ${ySum.toFixed(3)} / ${bSum.toFixed(3)} KW | DEMAND LOAD (DF=${df}, PF=${pf}): ${demKw.toFixed(2)} KW / ${demKva.toFixed(2)} KVA`;
+
+    if (document.getElementById("wsPreviewBox")?.style.display === "block") {
+      renderWorksheetPreview();
+    }
+  }
+
+  function updateCircuitPhase(idx, val) {
+    const c = activePanel().circuits[idx];
+    if (val === "TP") {
+      c.ph = "TP";
+      c.sp = "R";
+    } else {
+      c.ph = "SP";
+      c.sp = val;
+    }
+    saveState();
+    recalcTable();
+    drawSldCanvas();
+  }
+
+  function addLoadRow() {
+    const p = activePanel();
+    p.circuits.push({
+      ckt: `CKT-${String(p.circuits.length + 1).padStart(2, "0")}`,
+      ph: "TP",
+      sp: "R",
+      breaker: "63A TP MCCB",
+      cable: "4x1Cx25 mm2 NYY",
+      earth: "1x1Cx16 mm2 BYA",
+      desc: "New Feeder",
+      pts: 1,
+      loc: p.location || "",
+      wPt: 15000,
+      kw: 15.0
+    });
+    saveState();
+    recalcTable();
+    drawSldCanvas();
+  }
+
+  function toggleWorksheetPreview() {
+    const box = document.getElementById("wsPreviewBox");
+    if (!box) return;
+    if (box.style.display === "block") {
+      box.style.display = "none";
+    } else {
+      box.style.display = "block";
+      renderWorksheetPreview();
+    }
+  }
+
+  function renderWorksheetPreview() {
+    const box = document.getElementById("wsPreviewBox");
+    if (!box) return;
+    const pf = parseFloat(document.getElementById("pfInput")?.value || 0.85) || 0.85;
+    let html = "";
+
+    state.panels.forEach((pnl) => {
+      const df = parseFloat(pnl.demandFactor || document.getElementById("dfInput")?.value || 0.8);
+      const incBrk = pnl.incomerBreaker || "400A TP MCCB";
+      const incLabel = incBrk.toUpperCase().includes("MAIN") ? incBrk : `${incBrk} MAIN`;
+      const banner = `${incLabel}${pnl.incomerCable ? ", CABLE SIZE: " + pnl.incomerCable : ""}`;
+      const totalSubRows = pnl.circuits.length * 3 + 2;
+
+      let totalKw = 0, rTotal = 0, yTotal = 0, bTotal = 0;
+      let rowsHtml = "";
+
+      pnl.circuits.forEach((ckt, idx) => {
+        const kw = parseFloat(ckt.kw) || 0;
+        const isSpare = /spare/i.test(ckt.desc || "");
+        const numM = String(ckt.ckt || idx + 1).match(/(\d+)/);
+        const cNum = numM ? parseInt(numM[1], 10) : idx + 1;
+
+        let rKw = 0, yKw = 0, bKw = 0;
+        if (!isSpare && kw > 0) {
+          if (ckt.ph === "TP") {
+            rKw = Math.round((kw / 3) * 1000) / 1000;
+            yKw = Math.round((kw / 3) * 1000) / 1000;
+            bKw = Math.round((kw - rKw - yKw) * 1000) / 1000;
+          } else if (ckt.sp === "Y") yKw = kw;
+          else if (ckt.sp === "B") bKw = kw;
+          else rKw = kw;
+        }
+        totalKw += kw;
+        rTotal += rKw;
+        yTotal += yKw;
+        bTotal += bKw;
+
+        const incomerCell = idx === 0
+          ? `<td rowspan="${totalSubRows}" style="width:42px;"><div class="ws-vert">${incLabel}</div></td>`
+          : "";
+
+        if (ckt.ph === "TP") {
+          rowsHtml += `
+            <tr>
+              ${incomerCell}
+              <td><strong>R${cNum}</strong></td>
+              <td rowspan="3">${ckt.breaker}</td>
+              <td rowspan="3">${isSpare ? "" : ckt.cable}</td>
+              <td rowspan="3">${isSpare ? "" : (ckt.earth || "")}</td>
+              <td rowspan="3"><strong>${ckt.desc}</strong></td>
+              <td rowspan="3">${isSpare ? "" : (ckt.pts || 1)}</td>
+              <td rowspan="3">${isSpare ? "" : (ckt.loc || pnl.location || "")}</td>
+              <td rowspan="3">${isSpare ? "" : (ckt.wPt || 0)}</td>
+              <td rowspan="3"><strong>${isSpare ? "0" : kw.toFixed(3)}</strong></td>
+              <td><strong>${isSpare ? "" : rKw.toFixed(3)}</strong></td>
+              <td></td>
+              <td></td>
+            </tr>
+            <tr><td><strong>Y${cNum}</strong></td><td></td><td><strong>${isSpare ? "" : yKw.toFixed(3)}</strong></td><td></td></tr>
+            <tr><td><strong>B${cNum}</strong></td><td></td><td></td><td><strong>${isSpare ? "" : bKw.toFixed(3)}</strong></td></tr>
+          `;
+        } else {
+          const sp = ckt.sp || "R";
+          rowsHtml += `
+            <tr>
+              ${incomerCell}
+              <td rowspan="3"><strong>${sp}${cNum}</strong></td>
+              <td rowspan="3">${ckt.breaker}</td>
+              <td rowspan="3">${isSpare ? "" : ckt.cable}</td>
+              <td rowspan="3">${isSpare ? "" : (ckt.earth || "")}</td>
+              <td rowspan="3"><strong>${ckt.desc}</strong></td>
+              <td rowspan="3">${isSpare ? "" : (ckt.pts || 1)}</td>
+              <td rowspan="3">${isSpare ? "" : (ckt.loc || pnl.location || "")}</td>
+              <td rowspan="3">${isSpare ? "" : (ckt.wPt || 0)}</td>
+              <td rowspan="3"><strong>${isSpare ? "0" : kw.toFixed(3)}</strong></td>
+              <td><strong>${sp === "R" && !isSpare ? rKw.toFixed(3) : ""}</strong></td>
+              <td></td>
+              <td></td>
+            </tr>
+            <tr><td></td><td><strong>${sp === "Y" && !isSpare ? yKw.toFixed(3) : ""}</strong></td><td></td></tr>
+            <tr><td></td><td></td><td><strong>${sp === "B" && !isSpare ? bKw.toFixed(3) : ""}</strong></td></tr>
+          `;
+        }
+      });
+
+      const demKw = (totalKw * df).toFixed(2);
+      const demKva = ((totalKw * df) / pf).toFixed(2);
+
+      html += `
+        <table style="margin-bottom:18px;">
+          <tr class="ws-banner">
+            <td colspan="9" style="text-align:left;">DB REF.: ${pnl.panelName}, ${pnl.fedFrom || "Feed FROM: LT Panel"}</td>
+            <td colspan="4">Location: ${pnl.location || ""}</td>
+          </tr>
+          <tr><td colspan="13"><strong>${banner}</strong></td></tr>
+          <tr class="ws-hdr">
+            <th rowspan="2">INCOMER<br/>REF.</th>
+            <th rowspan="2">CKT REF.</th>
+            <th rowspan="2">MCB RATING<br/>(Amp)</th>
+            <th rowspan="2">PHASE NEUTRAL SIZE<br/>(mm²)</th>
+            <th rowspan="2">EARTH SIZE<br/>(mm²)</th>
+            <th rowspan="2">POINT REF.</th>
+            <th rowspan="2">NO. OF<br/>POINTS</th>
+            <th rowspan="2">LOCATION</th>
+            <th rowspan="2">WATT<br/>PER POINT</th>
+            <th rowspan="2">TOTAL KW.</th>
+            <th colspan="3">PHASE LOAD IN KW</th>
+          </tr>
+          <tr class="ws-hdr"><th>R</th><th>Y</th><th>B</th></tr>
+          ${rowsHtml}
+          <tr>
+            <td colspan="9" style="text-align:right;"><strong>TOTAL PHASE LOAD (KW)=</strong></td>
+            <td><strong>${rTotal.toFixed(3)}</strong></td>
+            <td><strong>${yTotal.toFixed(3)}</strong></td>
+            <td><strong>${bTotal.toFixed(3)}</strong></td>
+          </tr>
+          <tr>
+            <td colspan="9" style="text-align:right;font-size:12px;"><strong>TOTAL CONNECTED LOAD (KW)=</strong></td>
+            <td colspan="3" style="font-size:12px;"><strong>${totalKw.toFixed(3)}</strong></td>
+          </tr>
+          <tr class="ws-hdr">
+            <td colspan="10" style="text-align:right;"><strong>DEMAND LOAD (D.F. = ${df}) IN KW / KVA (PF=${pf}) =</strong></td>
+            <td colspan="2"><strong>${demKw} KW</strong></td>
+            <td><strong>${demKva} KVA</strong></td>
+          </tr>
+        </table>
+      `;
+    });
+
+    box.innerHTML = html;
+  }
+
+  function drawSldCanvas() {
+    const canvas = document.getElementById("sldCanvas");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const p = activePanel();
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    ctx.strokeStyle = "#ef4444";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(10, 10, canvas.width - 20, canvas.height - 20);
+    ctx.strokeStyle = "#3b82f6";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(15, 15, canvas.width - 30, canvas.height - 30);
+
+    ctx.fillStyle = "#38bdf8";
+    ctx.font = "bold 12px sans-serif";
+    ctx.fillText(`${p.fedFrom || "FEED FROM LT PANEL"}`, 380, 34);
+
+    ctx.strokeStyle = "#e2e8f0";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(540, 40);
+    ctx.lineTo(540, 118);
+    ctx.stroke();
+
+    ctx.fillStyle = "#fbbf24";
+    ctx.font = "bold 11px sans-serif";
+    ctx.fillText(`${p.incomerBreaker || "400A TP MCCB"} MAIN`, 360, 74);
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "10px sans-serif";
+    ctx.fillText(`${p.incomerCable || ""}`, 550, 74);
+
+    ctx.strokeStyle = "#22d3ee";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(55, 88, canvas.width - 110, 165);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 14px sans-serif";
+    ctx.fillText(p.panelName, 75, 114);
+    const totalKw = p.circuits.reduce((a, c) => a + (parseFloat(c.kw) || 0), 0);
+    ctx.font = "11px sans-serif";
+    ctx.fillStyle = "#cbd5e1";
+    ctx.fillText(`TCL: ${totalKw.toFixed(2)} KW | D.F.=${p.demandFactor || 0.80}`, 75, 132);
+    ctx.fillText(`Loc: ${p.location || ""}`, 75, 148);
+
+    ctx.fillStyle = "#f97316";
+    ctx.fillRect(245, 118, canvas.width - 320, 7);
+
+    const items = p.circuits.slice(0, 9);
+    const span = (canvas.width - 350) / Math.max(items.length, 1);
+    items.forEach((it, i) => {
+      const cx = 265 + i * span + span / 2;
+      ctx.strokeStyle = "#e2e8f0";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(cx, 125);
+      ctx.lineTo(cx, 285);
+      ctx.stroke();
+
+      ctx.fillStyle = it.ph === "TP" ? "#facc15" : "#f87171";
+      ctx.font = "bold 10px sans-serif";
+      ctx.fillText(it.ph === "TP" ? "R Y B" : it.sp, cx + 4, 140);
+
+      ctx.beginPath();
+      ctx.arc(cx, 185, 3, 0, Math.PI * 2);
+      ctx.arc(cx, 202, 3, 0, Math.PI * 2);
+      ctx.moveTo(cx - 6, 187);
+      ctx.lineTo(cx, 202);
+      ctx.stroke();
+
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "bold 10px sans-serif";
+      ctx.fillText(it.ckt, cx - 38, 178);
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "9px sans-serif";
+      ctx.fillText(String(it.breaker).slice(0, 14), cx - 42, 222);
+
+      ctx.fillStyle = "#34d399";
+      ctx.font = "bold 10px sans-serif";
+      ctx.fillText(String(it.desc).slice(0, 15), cx - 42, 272);
+      ctx.fillStyle = "#fbbf24";
+      ctx.fillText(`${it.kw} kW`, cx - 30, 298);
+    });
+  }
+
+  function exportAutoCadDxf() {
+    const dxf = ["0", "SECTION", "2", "HEADER", "0", "ENDSEC", "0", "SECTION", "2", "ENTITIES"];
+    let cursorX = 0;
+
+    state.panels.forEach((sld, pIdx) => {
+      const circuits = sld.circuits || [];
+      const n = circuits.length;
+      const spacing = 36;
+      const panelW = Math.max(340, 130 + n * spacing + 40);
+      const sx1 = cursorX, sx2 = sx1 + panelW + 140;
+      const sy1 = -180, sy2 = 270;
+
+      dxf.push(
+        "0", "LWPOLYLINE", "8", "BORDER_RED", "90", "5", "70", "1",
+        "10", String(sx1), "20", String(sy1), "10", String(sx2), "20", String(sy1),
+        "10", String(sx2), "20", String(sy2), "10", String(sx1), "20", String(sy2),
+        "10", String(sx1), "20", String(sy1),
+        "0", "TEXT", "8", "TEXT_BLUE", "10", String(sx1 + 15), "20", String(sy1 + 12), "40", "4.5", "1",
+        `PROJECT: ${state.client} | PANEL: ${sld.panelName} (${sld.location || ""}) | SHEET ${pIdx + 1} OF ${state.panels.length}`
+      );
+
+      const bx1 = sx1 + 70, bx2 = bx1 + panelW, by1 = 15, by2 = 175, busY = 122;
+      dxf.push(
+        "0", "LWPOLYLINE", "8", "PANEL_BOX", "90", "5", "70", "1",
+        "10", String(bx1), "20", String(by1), "10", String(bx2), "20", String(by1),
+        "10", String(bx2), "20", String(by2), "10", String(bx1), "20", String(by2),
+        "10", String(bx1), "20", String(by1),
+        "0", "LWPOLYLINE", "8", "BUSBAR", "90", "5", "70", "1",
+        "10", String(bx1 + 18), "20", String(busY), "10", String(bx2 - 18), "20", String(busY),
+        "10", String(bx2 - 18), "20", String(busY + 5), "10", String(bx1 + 18), "20", String(busY + 5),
+        "10", String(bx1 + 18), "20", String(busY),
+        "0", "TEXT", "8", "TEXT_MAIN", "10", String(bx1 + 25), "20", String(by2 - 22), "40", "7", "1", sld.panelName,
+        "0", "TEXT", "8", "TEXT_BLUE", "10", String(bx1 + 25), "20", String(by2 - 34), "40", "3.5", "1", `${sld.fedFrom || ""} | ${sld.incomerBreaker || ""}`
+      );
+
+      circuits.forEach((ckt, idx) => {
+        const cx = bx2 - 20 - idx * spacing;
+        const phTag = ckt.ph === "TP" ? "RYB" : (ckt.sp || "R");
+        const cblFull = ckt.rawOutCable || `${ckt.cable || ""} ${ckt.earth ? "+ " + ckt.earth + " [ECC]" : ""}`.trim();
+        dxf.push(
+          "0", "LINE", "8", "WIRES", "10", String(cx), "20", String(busY), "11", String(cx), "21", String(by1 - 65),
+          "0", "TEXT", "8", "PHASE_R", "10", String(cx + 1.5), "20", String(busY - 6), "40", "2.8", "1", `${phTag}-${idx + 1}`,
+          "0", "TEXT", "8", "TEXT_MAIN", "10", String(cx - 3), "20", String(by1 + 24), "40", "2.5", "1", `${ckt.ckt} ${ckt.breaker}`,
+          "0", "TEXT", "8", "TEXT_MAIN", "10", String(cx - 2), "20", String(by1 - 55), "50", "90", "40", "2.4", "1", cblFull,
+          "0", "TEXT", "8", "TEXT_BLUE", "10", String(cx + 3), "20", String(by1 - 105), "50", "90", "40", "2.8", "1", `${ckt.desc} (${ckt.kw} KW)`
+        );
+      });
+
+      cursorX = sx2 + 160;
+    });
+
+    dxf.push("0", "ENDSEC", "0", "EOF");
+    const blob = new Blob([dxf.join("\n")], { type: "application/dxf" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${state.client.replace(/[^A-Za-z0-9_-]/g, "_")}_MULTI_SLD.dxf`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  function exportWorksheetExcel() {
+    if (!window.XLSX) return alert("XLSX লাইব্রেরি লোড হয়নি।");
+    const pf = parseFloat(document.getElementById("pfInput")?.value || 0.85) || 0.85;
+    const wb = XLSX.utils.book_new();
+    const aoa = [];
+    const merges = [];
+    const summaryRows = [
+      ["SAYEM EEE LEARNING — ELECTRICAL LOAD SCHEDULE SUMMARY"],
+      [`Project / Client: ${state.client}`, `Power Factor (PF): ${pf}`, `Standard: BNBC-2020 / IEC`],
+      [],
+      ["Page", "DB REF / Panel Name", "Location", "Feed From", "Incomer Breaker", "Circuits", "Connected Load (kW)", "R Phase (kW)", "Y Phase (kW)", "B Phase (kW)", "Demand Factor", "Demand (kW)", "Demand (kVA)"]
+    ];
+    let r = 0;
+
+    state.panels.forEach((pnl, pIdx) => {
+      const df = parseFloat(pnl.demandFactor || document.getElementById("dfInput")?.value || 0.8);
+      const incBrk = pnl.incomerBreaker || "400A TP MCCB";
+      const banner = `${incBrk.toUpperCase().includes("MAIN") ? incBrk : incBrk + " MAIN"}${pnl.incomerCable ? ", CABLE SIZE: " + pnl.incomerCable : ""}`;
+
+      aoa.push([`DB REF.: ${pnl.panelName}, ${pnl.fedFrom || "Feed FROM: LT Panel"}`, "", "", "", "", "", "", "", "", `Location: ${pnl.location || ""}`, "", "", ""]);
+      merges.push({ s: { r, c: 0 }, e: { r, c: 8 } }, { s: { r, c: 9 }, e: { r, c: 12 } });
+      r++;
+
+      aoa.push([banner, "", "", "", "", "", "", "", "", "", "", "", ""]);
+      merges.push({ s: { r, c: 0 }, e: { r, c: 12 } });
+      r++;
+
+      aoa.push(["INCOMER REF.", "CKT REF.", "MCB RATING (Amp)", "PHASE NEUTRAL SIZE (mm2)", "EARTH SIZE (mm2)", "POINT REF.", "NO. OF POINTS", "LOCATION", "WATT PER POINT", "TOTAL KW.", "PHASE LOAD IN KW", "", ""]);
+      aoa.push(["", "", "", "", "", "", "", "", "", "", "R", "Y", "B"]);
+      for (let c = 0; c <= 9; c++) merges.push({ s: { r, c }, e: { r: r + 1, c } });
+      merges.push({ s: { r, c: 10 }, e: { r, c: 12 } });
+      r += 2;
+
+      const dataStart = r;
+      let totalKw = 0, rTotal = 0, yTotal = 0, bTotal = 0;
+
+      pnl.circuits.forEach((ckt, idx) => {
+        const kw = parseFloat(ckt.kw) || 0;
+        const isSpare = /spare/i.test(ckt.desc || "");
+        const numM = String(ckt.ckt || idx + 1).match(/(\d+)/);
+        const cNum = numM ? parseInt(numM[1], 10) : idx + 1;
+
+        let rKw = 0, yKw = 0, bKw = 0;
+        if (!isSpare && kw > 0) {
+          if (ckt.ph === "TP") {
+            rKw = Math.round((kw / 3) * 1000) / 1000;
+            yKw = Math.round((kw / 3) * 1000) / 1000;
+            bKw = Math.round((kw - rKw - yKw) * 1000) / 1000;
+          } else if (ckt.sp === "Y") yKw = kw;
+          else if (ckt.sp === "B") bKw = kw;
+          else rKw = kw;
+        }
+        totalKw += kw;
+        rTotal += rKw;
+        yTotal += yKw;
+        bTotal += bKw;
+
+        if (ckt.ph === "TP") {
+          aoa.push(["", `R${cNum}`, ckt.breaker, isSpare ? "" : ckt.cable, isSpare ? "" : (ckt.earth || ""), ckt.desc, isSpare ? "" : (ckt.pts || 1), isSpare ? "" : (ckt.loc || pnl.location || ""), isSpare ? "" : (ckt.wPt || 0), isSpare ? 0 : kw, isSpare ? "" : rKw, "", ""]);
+          aoa.push(["", `Y${cNum}`, "", "", "", "", "", "", "", "", "", isSpare ? "" : yKw, ""]);
+          aoa.push(["", `B${cNum}`, "", "", "", "", "", "", "", "", "", "", isSpare ? "" : bKw]);
+        } else {
+          const sp = ckt.sp || "R";
+          aoa.push(["", `${sp}${cNum}`, ckt.breaker, isSpare ? "" : ckt.cable, isSpare ? "" : (ckt.earth || ""), ckt.desc, isSpare ? "" : (ckt.pts || 1), isSpare ? "" : (ckt.loc || pnl.location || ""), isSpare ? "" : (ckt.wPt || 0), isSpare ? 0 : kw, sp === "R" && !isSpare ? rKw : "", "", ""]);
+          aoa.push(["", "", "", "", "", "", "", "", "", "", "", sp === "Y" && !isSpare ? yKw : "", ""]);
+          aoa.push(["", "", "", "", "", "", "", "", "", "", "", "", sp === "B" && !isSpare ? bKw : ""]);
+          merges.push({ s: { r, c: 1 }, e: { r: r + 2, c: 1 } });
+        }
+        for (let mc = 2; mc <= 9; mc++) merges.push({ s: { r, c: mc }, e: { r: r + 2, c: mc } });
+        r += 3;
+      });
+
+      aoa.push(["", "TOTAL PHASE LOAD (KW)=", "", "", "", "", "", "", "", "", Math.round(rTotal * 1000) / 1000, Math.round(yTotal * 1000) / 1000, Math.round(bTotal * 1000) / 1000]);
+      merges.push({ s: { r, c: 1 }, e: { r, c: 9 } });
+      r++;
+
+      aoa.push(["", "TOTAL CONNECTED LOAD (KW)=", "", "", "", "", "", "", "", "", Math.round(totalKw * 1000) / 1000, "", ""]);
+      merges.push({ s: { r, c: 1 }, e: { r, c: 9 } }, { s: { r, c: 10 }, e: { r, c: 12 } });
+
+      aoa[dataStart][0] = incBrk.toUpperCase().includes("MAIN") ? incBrk : `${incBrk} MAIN`;
+      merges.push({ s: { r: dataStart, c: 0 }, e: { r, c: 0 } });
+      r++;
+
+      const demKw = Math.round(totalKw * df * 100) / 100;
+      const demKva = Math.round((demKw / pf) * 100) / 100;
+      aoa.push([`DEMAND LOAD (D.F. = ${df}) IN KW / KVA (PF=${pf}) =`, "", "", "", "", "", "", "", "", "", `${demKw} KW`, "", `${demKva} KVA`]);
+      merges.push({ s: { r, c: 0 }, e: { r, c: 9 } }, { s: { r, c: 10 }, e: { r, c: 11 } });
+      r += 3;
+      aoa.push([], []);
+
+      summaryRows.push([
+        `PAGE-${String(pIdx + 1).padStart(2, "0")}`,
+        pnl.panelName,
+        pnl.location || "",
+        pnl.fedFrom || "",
+        incBrk,
+        pnl.circuits.length,
+        Math.round(totalKw * 1000) / 1000,
+        Math.round(rTotal * 1000) / 1000,
+        Math.round(yTotal * 1000) / 1000,
+        Math.round(bTotal * 1000) / 1000,
+        df,
+        demKw,
+        demKva
+      ]);
+    });
+
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws["!merges"] = merges;
+    ws["!cols"] = [
+      { wch: 16 }, { wch: 10 }, { wch: 18 }, { wch: 24 }, { wch: 18 },
+      { wch: 28 }, { wch: 13 }, { wch: 20 }, { wch: 14 }, { wch: 13 },
+      { wch: 11 }, { wch: 11 }, { wch: 12 }
+    ];
+    XLSX.utils.book_append_sheet(wb, ws, "Load Schedule");
+
+    const wsSum = XLSX.utils.aoa_to_sheet(summaryRows);
+    wsSum["!cols"] = [
+      { wch: 10 }, { wch: 18 }, { wch: 22 }, { wch: 28 }, { wch: 20 },
+      { wch: 10 }, { wch: 18 }, { wch: 14 }, { wch: 14 }, { wch: 14 },
+      { wch: 14 }, { wch: 14 }, { wch: 14 }
+    ];
+    XLSX.utils.book_append_sheet(wb, wsSum, "Project Summary");
+
+    XLSX.writeFile(wb, `${state.client.replace(/[^A-Za-z0-9_-]/g, "_")}_Load_Schedule.xlsx`);
+  }
+
+  function downloadAlignedBundle() {
+    exportAutoCadDxf();
+    setTimeout(() => exportWorksheetExcel(), 400);
+  }
+
+  // =========================================================================
+  // STUDIO & NOTE ALIGNMENT HANDLERS
+  // =========================================================================
   async function handleStudioFiles(fileList) {
     stagedFiles = Array.from(fileList || []);
     document.getElementById("stagedCount").textContent = `${stagedFiles.length} file(s) staged`;
     const lines = [];
     for (const f of stagedFiles) {
       const lower = f.name.toLowerCase();
-      if (lower.endsWith(".zip") && window.JSZip) {
+      if (lower.endsWith(".docx")) {
+        const wTxt = await extractTextFromDocxFile(f);
+        lines.push(`DOCX: ${f.name} -> ${wTxt.slice(0, 180)}`);
+        if (wTxt.trim()) {
+          document.getElementById("sldPromptText").value = wTxt.trim();
+          const parsed = parseWordFormMultiPanelText(wTxt);
+          if (parsed.length) {
+            state.panels = parsed;
+            state.activePanelIdx = 0;
+            loadPanelInputsFromState();
+            renderPanelTabs();
+            recalcTable();
+            drawSldCanvas();
+            saveState();
+          }
+        }
+      } else if (lower.endsWith(".zip") && window.JSZip) {
         const zip = await JSZip.loadAsync(f);
         const entries = Object.keys(zip.files);
         lines.push(`ZIP: ${f.name} (${entries.length} entries) -> ${entries.slice(0, 8).join(", ")}`);
-      } else if (lower.endsWith(".dxf") || lower.endsWith(".dwg")) {
-        lines.push(`CAD SLD File: ${f.name} (${Math.round(f.size / 1024)} KB)`);
-        await parseCadFile(f);
+      } else if (lower.endsWith(".dxf") || lower.endsWith(".dwg") || lower.endsWith(".xlsx") || lower.endsWith(".csv")) {
+        lines.push(`CAD/Worksheet File: ${f.name} (${Math.round(f.size / 1024)} KB)`);
+        await parseCadOrExcelFile(f);
       } else {
         lines.push(`File: ${f.name} (${Math.round(f.size / 1024)} KB)`);
       }
@@ -687,22 +1961,66 @@ DB-02 Socket/AC, 22, Y</textarea>
   }
 
   function handleVaultFiles(fileList) {
-    Array.from(fileList || []).forEach(f => {
-      const reader = new FileReader();
-      reader.onload = async () => {
-        const isText = f.type.startsWith("text/") || /\.(txt|md|csv|json|dxf)$/i.test(f.name);
-        const snippet = isText
-          ? cleanAutoCadText(String(reader.result || "")).slice(0, 1200)
-          : `${f.name} (${Math.round(f.size / 1024)} KB)`;
-        state.vaultDocs.push({ name: f.name, type: f.type || "doc", summary: snippet });
+    Array.from(fileList || []).forEach(async (f) => {
+      const lower = f.name.toLowerCase();
+      if (lower.endsWith(".docx")) {
+        const wTxt = await extractTextFromDocxFile(f);
+        const panels = parseWordFormMultiPanelText(wTxt);
+        const summary = panels.length
+          ? `Word SLD Form (${panels.length} panels): ` + panels.map(p => `${p.panelName} [${p.circuits.map(c => `${c.ckt}:${c.desc}(${c.kw}kW)`).join(", ")}]`).join(" | ")
+          : wTxt.slice(0, 1200);
+        state.vaultDocs.push({ name: f.name, type: "docx", summary });
+        if (panels.length) {
+          state.panels = panels;
+          state.activePanelIdx = 0;
+          loadPanelInputsFromState();
+          renderPanelTabs();
+          recalcTable();
+          drawSldCanvas();
+        }
         saveState();
         renderVaultDocs();
-        if (sbClient) {
-          await sbClient.from("sop_documents").insert({ title: f.name, reference_code: state.client, body: snippet });
+        if (sbClient) await sbClient.from("sop_documents").insert({ title: f.name, reference_code: state.client, body: summary });
+      } else if (lower.endsWith(".dxf")) {
+        const raw = await f.text();
+        const panels = parseDxfContentToPanels(raw, f.name.replace(/\.dxf$/i, ""));
+        const summary = panels.length
+          ? `DXF SLD Sample (${panels.length} panels): ` + panels.map(p => `${p.panelName} [${p.circuits.map(c => `${c.ckt}:${c.desc}(${c.kw}kW)`).join(", ")}]`).join(" | ")
+          : cleanAutoCadText(raw).slice(0, 1200);
+        state.vaultDocs.push({ name: f.name, type: "dxf", summary });
+        if (panels.length) {
+          state.panels = panels;
+          state.activePanelIdx = 0;
+          loadPanelInputsFromState();
+          renderPanelTabs();
+          recalcTable();
+          drawSldCanvas();
         }
-      };
-      if (f.type.startsWith("text/") || /\.(txt|md|csv|json|dxf)$/i.test(f.name)) reader.readAsText(f);
-      else reader.readAsDataURL(f);
+        saveState();
+        renderVaultDocs();
+        if (sbClient) await sbClient.from("sop_documents").insert({ title: f.name, reference_code: state.client, body: summary });
+      } else if ((lower.endsWith(".xlsx") || lower.endsWith(".xls") || lower.endsWith(".csv")) && window.XLSX) {
+        const buf = await f.arrayBuffer();
+        const wb = XLSX.read(buf, { type: "array" });
+        const csvText = XLSX.utils.sheet_to_csv(wb.Sheets[wb.SheetNames[0]]).slice(0, 1500);
+        state.vaultDocs.push({ name: f.name, type: "xlsx", summary: csvText });
+        await parseCadOrExcelFile(f);
+        saveState();
+        renderVaultDocs();
+        if (sbClient) await sbClient.from("sop_documents").insert({ title: f.name, reference_code: state.client, body: csvText });
+      } else {
+        const reader = new FileReader();
+        reader.onload = async () => {
+          const isText = f.type.startsWith("text/") || /\.(txt|md|json)$/i.test(f.name);
+          const snippet = isText ? cleanAutoCadText(String(reader.result || "")).slice(0, 1200) : `${f.name} (${Math.round(f.size / 1024)} KB)`;
+          state.vaultDocs.push({ name: f.name, type: f.type || "doc", summary: snippet });
+          saveState();
+          renderVaultDocs();
+          if (sbClient) await sbClient.from("sop_documents").insert({ title: f.name, reference_code: state.client, body: snippet });
+        };
+        if (f.type.startsWith("text/") || /\.(txt|md|json)$/i.test(f.name)) reader.readAsText(f);
+        else reader.readAsDataURL(f);
+      }
     });
   }
 
@@ -711,7 +2029,7 @@ DB-02 Socket/AC, 22, Y</textarea>
     if (!box) return;
     box.innerHTML = state.vaultDocs.map((d, i) => `
       <div class="list-row">
-        <div><strong>📄 ${d.name}</strong><br/><span style="color:var(--muted);">${d.summary.slice(0, 90)}</span></div>
+        <div><strong>📄 ${d.name}</strong><br/><span style="color:var(--muted);">${String(d.summary).slice(0, 100)}</span></div>
         <div style="display:flex;gap:4px;">
           <button class="btn-outline" onclick="document.getElementById('compText').value=${JSON.stringify(d.summary)}">Check</button>
           <button class="btn-outline" onclick="state.vaultDocs.splice(${i},1);saveState();renderVaultDocs()">✕</button>
@@ -722,10 +2040,12 @@ DB-02 Socket/AC, 22, Y</textarea>
 
   function applyVaultToSldAndSchedule() {
     const ctx = getNoteAlignmentContext();
-    if (!ctx) return alert("আগে Note Alignment-এ নোট বা ডকুমেন্ট যুক্ত করুন।");
+    if (!ctx) return alert("আগে Note Alignment-এ নোট বা নমুনা ডকুমেন্ট যুক্ত করুন।");
     const promptEl = document.getElementById("sldPromptText");
-    promptEl.value = `${promptEl.value}\n${ctx.slice(0, 600)}`.trim();
-    generateSldAndScheduleFromPrompt();
+    if (!promptEl.value.includes(ctx.slice(0, 40))) {
+      promptEl.value = `${promptEl.value}\n${ctx.slice(0, 800)}`.trim();
+    }
+    generateSldFromWordOrPrompt();
     showModById("sld");
   }
 
@@ -733,11 +2053,11 @@ DB-02 Socket/AC, 22, Y</textarea>
     const area = document.getElementById("reportNotes");
     let tpl = "";
     if (type === "earthing") {
-      tpl = `\n[Earthing Resistance Test Report — ${state.client}]\n• Method: Fall-of-Potential (3-Point / Clamp)\n• Main Earth Grid / Earth Pit-01: < 1.0 Ohm | Body/Equipment Earth: < 2.0 Ohm\n• Continuity & Bonding: Verified`;
+      tpl = `\n\n### EARTH RESISTANCE TEST REPORT (${state.client})\n| Pit Sl/No | Location | Measured Value (Ohm) | Standard Limit (BNBC-2020) | Remarks |\n|---|---|---|---|---|\n| Earth Pit No.01 | MDB / Poly Shed | 0.40 | <= 1.0 Ohm | Satisfactory |\n| Earth Pit No.02 | Generator Neutral | 0.36 | <= 1.0 Ohm | Satisfactory |\n| Earth Pit No.03 | Transformer Body | 0.40 | <= 1.0 Ohm | Satisfactory |`;
     } else if (type === "thermal") {
-      tpl = `\n[Thermographic Scan Report — ${state.client}]\n• Equipment: Transformer / ACB / MCCB / Busbar / Cable Lug\n• Ambient Temp: 32°C | Hot-spot Delta-T & Load Current logged\n• Action: Tighten loose terminations / schedule shutdown for high delta-T`;
+      tpl = `\n\n### THERMOGRAPHIC SCAN TEST REPORT (${state.client})\n| Priority | Delta-T Similar Components | Delta-T Over Ambient | Equipment | Action (NETA Table 100.18) |\n|---|---|---|---|---|\n| 00 | 1 to 3 °C | 1 to 10 °C | LT Panel / Busbar | Possible Deficiency; Monitor |\n| 01 | 4 to 15 °C | 11 to 20 °C | MDB-01 MCCB | Repair as Time Permits |`;
     } else {
-      tpl = `\n[Insulation Resistance (IR) Test Report — ${state.client}]\n• Test Voltage: 500V DC (LV) / 1000V DC (400V Feeder) / 2500V-5000V DC (HV)\n• R-E, Y-E, B-E, R-Y, Y-B, B-R values recorded in MΩ & PI/DAR verified`;
+      tpl = `\n\n### CABLE INSULATION RESISTANCE (IR) TEST REPORT (${state.client})\n| From | To | Breaker | Cable Size | R-Y (MΩ) | Y-B (MΩ) | B-R (MΩ) | R-E (MΩ) | Remarks (Min >= 5 MΩ) |\n|---|---|---|---|---|---|---|---|---|\n| Transformer | ATS Panel | 1000A ACB | 3x2x240rm | 245 | 302 | 227 | 336 | Satisfied |\n| LT Panel | DB-01 | 125A MCCB | 4x35rm | 199 | 272 | 308 | 603 | Satisfied |`;
     }
     area.value = (area.value + tpl).trim();
   }
@@ -746,274 +2066,57 @@ DB-02 Socket/AC, 22, Y</textarea>
     const p = document.getElementById("docPromptInput").value.trim() || "Generate electrical audit, earthing, thermal & IR report notes";
     const img = stagedFiles.find(f => f.type?.startsWith("image/"));
     const box = document.getElementById("reportNotes");
-    box.value = "Note Alignment ডকুমেন্টস ও প্রম্পট অনুযায়ী রিপোর্ট তৈরি হচ্ছে...";
+    box.value = "Note Alignment নমুনা ও প্রম্পট অনুযায়ী রিপোর্ট তৈরি হচ্ছে...";
     try {
-      box.value = await callSelectedEngine(`Client: ${state.client} | Panel: ${state.panelName}\nTask: ${p}`, img, "Doc Studio");
+      box.value = await callSelectedEngine(`Client: ${state.client} | Active Panel: ${activePanel().panelName}\nTask: ${p}`, img, "Doc Studio");
     } catch (e) {
       box.value = "Error: " + e.message;
     }
   }
 
-  function buildLoadsFromTextBlock(rawText) {
-    const cleaned = cleanAutoCadText(rawText);
-    const segments = cleaned.split(/\n|->|\|/).map(s => s.trim()).filter(Boolean);
-    const rows = [];
+  function markdownToWordHtml(rawText) {
+    const lines = String(rawText || "").split("\n");
+    let html = "";
+    let inTable = false;
+    const cleanInline = (txt) => txt
+      .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+      .replace(/\*(.*?)\*/g, "<em>$1</em>")
+      .replace(/\$\\Omega\$/g, "Ω")
+      .replace(/\$\\times\$/g, "×")
+      .trim();
 
-    segments.forEach((seg) => {
-      if (/^630\s*kva.*transformer$/i.test(seg) || /^main\s*lt\s*panel$/i.test(seg)) return;
-      const kwMatch = seg.match(/(\d+(?:\.\d+)?)\s*kw/i);
-      const wMatch = seg.match(/(\d+(?:\.\d+)?)\s*w\b/i);
-      const isSpare = /\bspare\b/i.test(seg);
-
-      let kw = 0;
-      if (!isSpare) {
-        if (kwMatch) kw = parseFloat(kwMatch[1]);
-        else if (wMatch) kw = round3(parseFloat(wMatch[1]) / 1000);
-        else if (/mdb|sdb|fdb|db|feeder|motor|pfi|ac|pump|chiller|fan|light/i.test(seg)) kw = 15;
-      }
-
-      let ph = "TP";
-      if (/\b(sp|1p|single\s*phase)\b/i.test(seg) || (/\b[ryb]\b/i.test(seg) && !/r-y-b|ryb|tp|3p/i.test(seg))) {
-        if (/\by\b/i.test(seg)) ph = "Y";
-        else if (/\bb\b/i.test(seg)) ph = "B";
-        else ph = "R";
-      }
-
-      const brkMatch = seg.match(/(\d+\s*A\s*(?:TP|SP)?\s*(?:MCCB|MCB|ACB|FUSE))/i);
-      const cblMatch = seg.match(/(\d+(?:x\d*C?)?x?\d+(?:\.\d+)?\s*mm2?\s*(?:NYY|BYA|XLPE)?)/i);
-      const earthMatch = seg.match(/(\d+x\d*C?x?\d+(?:\.\d+)?\s*mm2?\s*BYA)/i);
-
-      if (kw > 0 || isSpare || /mdb|sdb|fdb|db|feeder|ckt/i.test(seg)) {
-        rows.push({
-          ckt: `CKT-${String(rows.length + 1).padStart(2, "0")}`,
-          desc: seg.split("(")[0].trim().slice(0, 38) || `Circuit ${rows.length + 1}`,
-          ph,
-          breaker: brkMatch ? brkMatch[1].toUpperCase() : (ph === "TP" ? "100A TP MCCB" : "16A SP MCB"),
-          cable: cblMatch ? cblMatch[1] : (ph === "TP" ? "4x1Cx50mm2 NYY" : "2x1Cx4mm2 BYA"),
-          earth: isSpare ? "N/A" : (earthMatch ? earthMatch[1] : (ph === "TP" ? "1x1Cx25mm2 BYA" : "1x1Cx4mm2 BYA")),
-          kw
-        });
-      }
-    });
-
-    return rows;
-  }
-
-  function round3(num) {
-    return Math.round(num * 1000) / 1000;
-  }
-
-  function generateSldAndScheduleFromPrompt() {
-    saveState();
-    const promptTxt = document.getElementById("sldPromptText").value;
-    const vaultCtx = getNoteAlignmentContext();
-    const combined = [promptTxt, vaultCtx].filter(Boolean).join("\n");
-    const parsed = buildLoadsFromTextBlock(combined);
-    if (parsed.length) {
-      state.loads = parsed.slice(0, 40);
-    }
-    saveState();
-    recalcTable();
-    drawSldCanvas();
-  }
-
-  async function parseCadFile(file) {
-    if (!file) return;
-    const lower = file.name.toLowerCase();
-    if (lower.endsWith(".dxf")) {
-      const raw = await file.text();
-      const textEntities = [...raw.matchAll(/\n\s*1\s*\n([^\n\r]+)/g)]
-        .map(m => cleanAutoCadText(m[1]))
-        .filter(Boolean);
-
-      for (const t of textEntities) {
-        const dbMatch = t.match(/DB\s*REF\s*[:\-]?\s*([A-Za-z0-9_-]+)/i);
-        if (dbMatch && document.getElementById("panelNameInput")) {
-          document.getElementById("panelNameInput").value = dbMatch[1];
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (/^\|?[\s:=-]+\|[\s|:=-]*$/.test(trimmed)) continue;
+      if (trimmed.startsWith("|") && trimmed.endsWith("|")) {
+        const cells = trimmed.slice(1, -1).split("|").map(c => cleanInline(c));
+        if (!inTable) {
+          html += `<table border="1" cellspacing="0" cellpadding="4" style="border-collapse:collapse;width:100%;font-size:10px;margin-bottom:8px;">`;
+          inTable = true;
         }
-        const locMatch = t.match(/LOCATION\s*[:\-]?\s*([A-Za-z0-9\s/_-]+)/i);
-        if (locMatch && document.getElementById("panelLocInput")) {
-          document.getElementById("panelLocInput").value = locMatch[1].trim().slice(0, 30);
-        }
+        html += "<tr>" + cells.map(c => `<td>${c}</td>`).join("") + "</tr>";
+      } else {
+        if (inTable) { html += "</table>"; inTable = false; }
+        if (!trimmed || trimmed === "---") html += "<br/>";
+        else if (trimmed.startsWith("### ")) html += `<h3>${cleanInline(trimmed.slice(4))}</h3>`;
+        else html += `<p style="margin:4px 0;">${cleanInline(trimmed)}</p>`;
       }
-
-      const parsed = buildLoadsFromTextBlock(textEntities.join("\n"));
-      if (parsed.length) {
-        state.loads = parsed.slice(0, 40);
-      }
-      document.getElementById("fileInspectBox").textContent =
-        `DXF Parsed: ${file.name} | Entities: ${textEntities.length} | Circuits: ${state.loads.length}`;
-    } else {
-      document.getElementById("fileInspectBox").textContent =
-        `CAD File Staged: ${file.name} (${Math.round(file.size / 1024)} KB). .dxf হলে সরাসরি সব টেক্সট/সার্কিট পার্স হয়; .dwg হলে টেবিল/প্রম্পট দিয়ে লোড শিডিউল আপডেট ও .dxf এক্সপোর্ট করতে পারবেন।`;
     }
-    saveState();
-    recalcTable();
-    drawSldCanvas();
-  }
-
-  function recalcTable() {
-    const vLl = parseFloat(document.getElementById("vLl")?.value || 400);
-    const vLn = parseFloat(document.getElementById("vLn")?.value || 230);
-    const df = parseFloat(document.getElementById("dfInput")?.value || 0.8);
-    const pf = parseFloat(document.getElementById("pfInput")?.value || 0.85) || 0.85;
-
-    let sumKw = 0, sumKva = 0, rKw = 0, yKw = 0, bKw = 0;
-    const tbody = document.getElementById("loadTableBody");
-    if (!tbody) return;
-
-    tbody.innerHTML = state.loads.map((row, idx) => {
-      const kw = parseFloat(row.kw) || 0;
-      const kva = kw / pf;
-      const amp = row.ph === "TP" ? (kva * 1000) / (Math.sqrt(3) * vLl) : (kva * 1000) / vLn;
-      sumKw += kw;
-      sumKva += kva;
-      if (row.ph === "TP") { rKw += kw / 3; yKw += kw / 3; bKw += kw / 3; }
-      else if (row.ph === "R") rKw += kw;
-      else if (row.ph === "Y") yKw += kw;
-      else if (row.ph === "B") bKw += kw;
-
-      return `
-        <tr>
-          <td><input style="margin:0" value="${row.ckt}" onchange="state.loads[${idx}].ckt=this.value;saveState()" /></td>
-          <td><input style="margin:0" value="${row.desc}" onchange="state.loads[${idx}].desc=this.value;saveState();drawSldCanvas()" /></td>
-          <td>
-            <select style="margin:0" onchange="state.loads[${idx}].ph=this.value;saveState();recalcTable();drawSldCanvas()">
-              <option ${row.ph === "TP" ? "selected" : ""}>TP</option>
-              <option ${row.ph === "R" ? "selected" : ""}>R</option>
-              <option ${row.ph === "Y" ? "selected" : ""}>Y</option>
-              <option ${row.ph === "B" ? "selected" : ""}>B</option>
-            </select>
-          </td>
-          <td><input style="margin:0" value="${row.breaker}" onchange="state.loads[${idx}].breaker=this.value;saveState();drawSldCanvas()" /></td>
-          <td><input style="margin:0" value="${row.cable}" onchange="state.loads[${idx}].cable=this.value;saveState()" /></td>
-          <td><input style="margin:0" value="${row.earth || ""}" onchange="state.loads[${idx}].earth=this.value;saveState()" /></td>
-          <td><input style="margin:0" type="number" step="0.01" value="${kw}" onchange="state.loads[${idx}].kw=parseFloat(this.value)||0;saveState();recalcTable();drawSldCanvas()" /></td>
-          <td>${kva.toFixed(2)}</td>
-          <td>${amp.toFixed(1)}</td>
-          <td><button class="btn-outline" style="padding:4px 8px;" onclick="state.loads.splice(${idx},1);saveState();recalcTable();drawSldCanvas()">✕</button></td>
-        </tr>
-      `;
-    }).join("");
-
-    const demKw = sumKw * df;
-    const demKva = sumKva * df;
-    document.getElementById("loadTotalsBox").textContent =
-      `Panel: ${state.panelName} (${state.panelLoc}) | Connected: ${sumKw.toFixed(2)} kW (${sumKva.toFixed(2)} kVA) | Demand (DF ${df}): ${demKw.toFixed(2)} kW (${demKva.toFixed(2)} kVA) | Phase R/Y/B: ${rKw.toFixed(2)} / ${yKw.toFixed(2)} / ${bKw.toFixed(2)} kW`;
-  }
-
-  function addLoadRow() {
-    state.loads.push({
-      ckt: `CKT-${String(state.loads.length + 1).padStart(2, "0")}`,
-      desc: "New Feeder",
-      ph: "TP",
-      breaker: "63A TP MCCB",
-      cable: "4x1Cx25mm2 NYY",
-      earth: "1x1Cx16mm2 BYA",
-      kw: 15
-    });
-    saveState();
-    recalcTable();
-    drawSldCanvas();
-  }
-
-  function drawSldCanvas() {
-    const canvas = document.getElementById("sldCanvas");
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    ctx.fillStyle = "#f59e0b";
-    ctx.font = "bold 13px sans-serif";
-    ctx.fillText(`SLD — ${state.panelName} (${state.panelLoc}) | Client: ${state.client}`, 20, 26);
-
-    ctx.strokeStyle = "#38bdf8";
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(40, 75);
-    ctx.lineTo(canvas.width - 40, 75);
-    ctx.stroke();
-
-    ctx.fillStyle = "#e2e8f0";
-    ctx.font = "12px sans-serif";
-    ctx.fillText(`${state.panelName} BUSBAR`, 45, 62);
-
-    const items = state.loads.slice(0, 8);
-    const step = (canvas.width - 100) / Math.max(items.length, 1);
-    items.forEach((it, i) => {
-      const x = 60 + i * step + step / 2;
-      ctx.strokeStyle = "#10b981";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(x, 75);
-      ctx.lineTo(x, 145);
-      ctx.stroke();
-
-      ctx.fillStyle = "#1e293b";
-      ctx.strokeStyle = "#f59e0b";
-      ctx.fillRect(x - 52, 145, 104, 68);
-      ctx.strokeRect(x - 52, 145, 104, 68);
-
-      ctx.fillStyle = "#fbbf24";
-      ctx.font = "bold 11px sans-serif";
-      ctx.fillText(it.ckt, x - 44, 162);
-      ctx.fillStyle = "#f8fafc";
-      ctx.font = "10px sans-serif";
-      ctx.fillText(String(it.desc).slice(0, 16), x - 44, 178);
-      ctx.fillStyle = "#34d399";
-      ctx.fillText(`${it.kw} kW (${it.ph})`, x - 44, 194);
-    });
-  }
-
-  function exportAutoCadDxf() {
-    const lines = [
-      "0", "SECTION", "2", "HEADER", "0", "ENDSEC",
-      "0", "SECTION", "2", "ENTITIES",
-      "0", "TEXT", "8", "DB_INFO", "10", "10", "20", "230", "40", "5", "1",
-      `DB REF: ${state.panelName} | LOCATION: ${state.panelLoc}`
-    ];
-    let y = 200;
-    state.loads.forEach((it) => {
-      lines.push(
-        "0", "LINE", "8", "SLD_BUS", "10", "10", "20", String(y), "11", "180", "21", String(y),
-        "0", "TEXT", "8", "SLD_TEXT", "10", "15", "20", String(y + 4), "40", "4", "1",
-        `${it.ckt} | ${it.desc} | ${it.ph} | ${it.breaker} | ${it.cable} | ${it.kw} kW`
-      );
-      y -= 18;
-    });
-    lines.push("0", "ENDSEC", "0", "EOF");
-    const blob = new Blob([lines.join("\n")], { type: "application/dxf" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `${state.panelName.replace(/\s+/g, "_")}_SLD.dxf`;
-    a.click();
-    URL.revokeObjectURL(a.href);
-  }
-
-  function exportScheduleCsv() {
-    const pf = parseFloat(document.getElementById("pfInput")?.value || 0.85) || 0.85;
-    const rows = [["Panel", "Location", "CKT REF", "Load / Point Ref", "Phase", "Breaker", "Cable", "Earth", "kW", "kVA"]];
-    state.loads.forEach(r => {
-      const kw = parseFloat(r.kw) || 0;
-      rows.push([state.panelName, state.panelLoc, r.ckt, r.desc, r.ph, r.breaker, r.cable, r.earth || "", kw, (kw / pf).toFixed(2)]);
-    });
-    const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
-    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `${state.panelName.replace(/\s+/g, "_")}_Load_Schedule.csv`;
-    a.click();
-    URL.revokeObjectURL(a.href);
+    if (inTable) html += "</table>";
+    return html;
   }
 
   function exportWordDoc() {
-    const ctx = getNoteAlignmentContext();
     const notes = document.getElementById("reportNotes").value || "";
-    const html = `<html><head><meta charset="utf-8"></head><body><h2>${state.client} — ${state.panelName} Report</h2><h3>Report Notes</h3><pre style="white-space:pre-wrap;font-family:Arial;">${notes.replace(/</g, "&lt;")}</pre>${ctx ? `<h3>Aligned Vault Notes</h3><pre style="white-space:pre-wrap;font-family:Arial;">${ctx.replace(/</g, "&lt;")}</pre>` : ""}</body></html>`;
-    const blob = new Blob([html], { type: "application/msword" });
+    const bodyHtml = markdownToWordHtml(notes);
+    const fullHtml = `
+      <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+      <head><meta charset="utf-8"><style>@page { size: landscape; margin: 0.4in; } body { font-family: Calibri, Arial, sans-serif; } table { border-collapse: collapse; width: 100%; } td, th { border: 1px solid #334155; padding: 4px; text-align: center; }</style></head>
+      <body><h2>${state.client} — ${activePanel().panelName} Engineering Report</h2>${bodyHtml}</body></html>`;
+    const blob = new Blob(["\uFEFF" + fullHtml], { type: "application/msword;charset=utf-8" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `${state.panelName.replace(/\s+/g, "_")}_Report.doc`;
+    a.download = `${state.client.replace(/[^A-Za-z0-9_-]/g, "_")}_Report.doc`;
     a.click();
     URL.revokeObjectURL(a.href);
   }
@@ -1023,16 +2126,9 @@ DB-02 Socket/AC, 22, Y</textarea>
     if (window.PptxGenJS) {
       const pptx = new window.PptxGenJS();
       const slide = pptx.addSlide();
-      slide.addText(`${state.client} — ${state.panelName} Summary`, { x: 0.5, y: 0.4, fontSize: 18, bold: true, color: "0F172A" });
-      slide.addText(notes.slice(0, 10).join("\n"), { x: 0.5, y: 1.1, w: 9, h: 4.5, fontSize: 12, color: "1E293B" });
-      await pptx.writeFile({ fileName: `${state.panelName.replace(/\s+/g, "_")}_Report.pptx` });
-    } else {
-      const blob = new Blob([notes.join("\n")], { type: "text/plain;charset=utf-8;" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `${state.panelName.replace(/\s+/g, "_")}_Slides.txt`;
-      a.click();
-      URL.revokeObjectURL(a.href);
+      slide.addText(`${state.client} — ${activePanel().panelName} Summary`, { x: 0.5, y: 0.4, fontSize: 18, bold: true, color: "0F172A" });
+      slide.addText(notes.slice(0, 12).join("\n"), { x: 0.5, y: 1.1, w: 9, h: 4.5, fontSize: 11, color: "1E293B" });
+      await pptx.writeFile({ fileName: `${state.client.replace(/[^A-Za-z0-9_-]/g, "_")}_Report.pptx` });
     }
   }
 
@@ -1043,20 +2139,14 @@ DB-02 Socket/AC, 22, Y</textarea>
     const out = document.getElementById("mailOutBox");
     out.textContent = "মেইল অ্যানালাইজ ও অটো-রিপ্লাই ড্রাফট তৈরি হচ্ছে...";
     try {
-      out.textContent = await callSelectedEngine(
-        `Subject: ${subj}\nAnalyze this email, highlight urgent reminders, and write a reply draft:\n${mail}`,
-        null,
-        "Mail Analyzer"
-      );
+      out.textContent = await callSelectedEngine(`Subject: ${subj}\nAnalyze this email, highlight urgent reminders, and write a reply draft:\n${mail}`, null, "Mail Analyzer");
     } catch (e) {
       out.textContent = "Error: " + e.message;
     }
   }
 
   function enableNotify() {
-    if ("Notification" in window) {
-      Notification.requestPermission().then(p => alert("Notification: " + p));
-    }
+    if ("Notification" in window) Notification.requestPermission().then(p => alert("Notification: " + p));
   }
 
   function setReminder() {
@@ -1067,11 +2157,8 @@ DB-02 Socket/AC, 22, Y</textarea>
     saveState();
     renderReminders();
     setTimeout(() => {
-      if ("Notification" in window && Notification.permission === "granted") {
-        new Notification("SAYEM EEE Reminder", { body: text });
-      } else {
-        alert("Reminder: " + text);
-      }
+      if ("Notification" in window && Notification.permission === "granted") new Notification("SAYEM EEE Reminder", { body: text });
+      else alert("Reminder: " + text);
     }, mins * 60000);
   }
 
@@ -1093,10 +2180,7 @@ DB-02 Socket/AC, 22, Y</textarea>
     state.team.push({ name, role, email });
     saveState();
     renderTeam();
-    if (sbClient) {
-      const { error } = await sbClient.from("team_members").insert({ name, role, email });
-      if (error) console.warn("Supabase insert warning:", error.message);
-    }
+    if (sbClient) await sbClient.from("team_members").insert({ name, role, email });
   }
 
   function renderTeam() {
@@ -1145,11 +2229,10 @@ DB-02 Socket/AC, 22, Y</textarea>
     runEnginePrompt("plotData", "plotOut", "Phase Balance Analysis");
   }
 
-  document.getElementById("clientSelect").value = state.client;
+  // Initialize UI
+  document.getElementById("clientInput").value = state.client;
   document.getElementById("engineSelect").value = state.engine;
   document.getElementById("voiceLang").value = state.voiceLang;
-  document.getElementById("panelNameInput").value = state.panelName;
-  document.getElementById("panelLocInput").value = state.panelLoc;
   document.getElementById("masterVaultNotes").value = state.masterNotes || "";
   document.getElementById("keyGemini").value = state.keyGemini;
   document.getElementById("keyOpenai").value = state.keyOpenai;
@@ -1157,7 +2240,7 @@ DB-02 Socket/AC, 22, Y</textarea>
   document.getElementById("modelGemini").value = state.modelGemini || "gemini-3.5-flash-lite";
   document.getElementById("sbUrl").value = state.sbUrl;
   document.getElementById("sbPubKey").value = state.sbPubKey;
-  document.getElementById("exportSub").textContent = `${state.client} • RSC`;
+  document.getElementById("exportSub").textContent = `${state.client} • BNBC-2020 / RSC`;
 
   renderModeChip();
   initSupabase();
@@ -1165,6 +2248,8 @@ DB-02 Socket/AC, 22, Y</textarea>
   renderVaultDocs();
   renderReminders();
   updateVaultSummary();
+  loadPanelInputsFromState();
+  renderPanelTabs();
   recalcTable();
   drawSldCanvas();
 </script>
