@@ -208,7 +208,7 @@
         </div>
       </section>
 
-      <!-- 3. Note Alignment (Central Knowledge Vault driving SLD, Load Schedule & Reports) -->
+      <!-- 3. Note Alignment -->
       <section id="mod-align" class="module">
         <div class="mod-head">
           <h1>3. Note Alignment</h1>
@@ -300,7 +300,7 @@ DB-02 Socket/AC, 22, Y</textarea>
 
         <div class="grid-2">
           <div class="card">
-            <div class="card-title">A. Prompt → SLD &amp; Excel Load Schedule (app.py Logic)</div>
+            <div class="card-title">A. Prompt → SLD &amp; Excel Load Schedule</div>
             <label>Panel / DB Name &amp; Location</label>
             <div class="grid-2" style="gap:8px;margin-bottom:4px;">
               <input id="panelNameInput" value="MDB-01" onchange="saveState();drawSldCanvas()" />
@@ -415,7 +415,7 @@ DB-02 Socket/AC, 22, Y</textarea>
           <div class="card">
             <div class="card-title">Supabase Connection</div>
             <label>Project URL</label>
-            <input id="sbUrl" placeholder="https://jxngvchyknevvdljdhka.supabase.co" />
+            <input id="sbUrl" placeholder="https://xzoayjbpmfdflrfzytgls.supabase.co" />
             <label>Publishable Key</label>
             <input type="password" id="sbPubKey" placeholder="sb_publishable_..." />
             <button class="btn-blue" onclick="saveSb()">Supabase সেভ ও চেক করুন</button>
@@ -429,8 +429,9 @@ DB-02 Socket/AC, 22, Y</textarea>
 
 <script>
   const OFFLINE_ENGINE = "Localhost Spatial & Geometry Tracker (অফলাইন / ফ্রি)";
+  const STORAGE_KEY = "sayem_eee_studio_active_v7";
 
-  const state = JSON.parse(localStorage.getItem("sayem_eee_full_v6") || "null") || {
+  const state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || {
     client: "Demo Client",
     panelName: "MDB-01",
     panelLoc: "POLY SHED",
@@ -440,17 +441,17 @@ DB-02 Socket/AC, 22, Y</textarea>
     keyGemini: "",
     keyOpenai: "",
     keyClaude: "",
-    modelGemini: "gemini-3.5-flash",
+    modelGemini: "gemini-3.5-flash-lite",
     sbUrl: "",
     sbPubKey: "",
     masterNotes: "",
     vaultDocs: [],
-    team: [{ name: "MD Minhaz Alam", role: "Electrical &amp; Maintenance Engineer", email: "" }],
+    team: [{ name: "MD Minhaz Alam", role: "Electrical & Maintenance Engineer", email: "" }],
     reminders: [],
     loads: [
       { ckt: "CKT-01", desc: "MDB-01 Main Feeder", ph: "TP", breaker: "250A TP MCCB", cable: "4x1Cx120mm2 NYY", earth: "1x1Cx70mm2 BYA", kw: 150 },
       { ckt: "CKT-02", desc: "SDB-01 Distribution", ph: "TP", breaker: "63A TP MCCB", cable: "4x1Cx25mm2 NYY", earth: "1x1Cx16mm2 BYA", kw: 36 },
-      { ckt: "CKT-03", desc: "Lighting &amp; Fan DB", ph: "R", breaker: "32A SP MCB", cable: "2x1Cx4mm2 BYA", earth: "1x1Cx4mm2 BYA", kw: 9 }
+      { ckt: "CKT-03", desc: "Lighting & Fan DB", ph: "R", breaker: "32A SP MCB", cable: "2x1Cx4mm2 BYA", earth: "1x1Cx4mm2 BYA", kw: 9 }
     ]
   };
 
@@ -504,7 +505,7 @@ DB-02 Socket/AC, 22, Y</textarea>
     if (document.getElementById("panelNameInput")) state.panelName = document.getElementById("panelNameInput").value;
     if (document.getElementById("panelLocInput")) state.panelLoc = document.getElementById("panelLocInput").value;
     document.getElementById("exportSub").textContent = `${state.client} • RSC`;
-    localStorage.setItem("sayem_eee_full_v6", JSON.stringify(state));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     updateVaultSummary();
   }
 
@@ -596,12 +597,13 @@ DB-02 Socket/AC, 22, Y</textarea>
 
     if (eng === "Gemini") {
       if (!state.keyGemini) return offlineSpatialAnalysis(kind + " [Offline Fallback]", fullPrompt, imageFile);
+      const modelName = (document.getElementById("modelGemini")?.value || state.modelGemini || "gemini-3.5-flash-lite").trim();
       const parts = [{ text: fullPrompt }];
       if (imageFile && imageFile.type?.startsWith("image/")) {
         const b64 = await fileToBase64(imageFile);
         parts.push({ inline_data: { mime_type: imageFile.type, data: b64 } });
       }
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(state.modelGemini)}:generateContent?key=${encodeURIComponent(state.keyGemini)}`;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(state.keyGemini)}`;
       const res = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1092,7 +1094,8 @@ DB-02 Socket/AC, 22, Y</textarea>
     saveState();
     renderTeam();
     if (sbClient) {
-      await sbClient.from("team_members").insert({ name, role, email });
+      const { error } = await sbClient.from("team_members").insert({ name, role, email });
+      if (error) console.warn("Supabase insert warning:", error.message);
     }
   }
 
@@ -1114,7 +1117,7 @@ DB-02 Socket/AC, 22, Y</textarea>
     state.simMode = false;
     renderModeChip();
     saveState();
-    document.getElementById("apiStatusBox").textContent = "API Key সেটিংস সংরক্ষিত হয়েছে।";
+    document.getElementById("apiStatusBox").textContent = `API Key সেটিংস সংরক্ষিত হয়েছে (Model: ${state.modelGemini})।`;
   }
 
   async function testActiveProvider() {
@@ -1138,6 +1141,10 @@ DB-02 Socket/AC, 22, Y</textarea>
     box.textContent = error ? "Warning: " + error.message : "✔ Supabase সংযোগ সফল।";
   }
 
+  function analyzePlot() {
+    runEnginePrompt("plotData", "plotOut", "Phase Balance Analysis");
+  }
+
   document.getElementById("clientSelect").value = state.client;
   document.getElementById("engineSelect").value = state.engine;
   document.getElementById("voiceLang").value = state.voiceLang;
@@ -1147,7 +1154,7 @@ DB-02 Socket/AC, 22, Y</textarea>
   document.getElementById("keyGemini").value = state.keyGemini;
   document.getElementById("keyOpenai").value = state.keyOpenai;
   document.getElementById("keyClaude").value = state.keyClaude;
-  document.getElementById("modelGemini").value = state.modelGemini;
+  document.getElementById("modelGemini").value = state.modelGemini || "gemini-3.5-flash-lite";
   document.getElementById("sbUrl").value = state.sbUrl;
   document.getElementById("sbPubKey").value = state.sbPubKey;
   document.getElementById("exportSub").textContent = `${state.client} • RSC`;
